@@ -19,7 +19,7 @@ services:
     build: ./backend
     environment:
       GV_DATABASE_URL: postgresql+asyncpg://gymvisual:gymvisual@db:5432/gymvisual
-      GV_SECRET_KEY: dev-secret-change-me
+      GV_SECRET_KEY: dev-secret-change-me-solo-para-desarrollo
       GV_ENVIRONMENT: development
     ports:
       - "8000:8000"

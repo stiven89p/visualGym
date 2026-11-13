@@ -58,11 +58,15 @@ Navegador ──HTML /panel────▶ │   └─ /panel   (Jinja2 +   │
 
 ## 3. Modelo de datos
 
-Todas las tablas de negocio llevan `gym_id`, así un mismo backend puede servir a varios gimnasios (la pantalla "Marca de la app" lo sugiere). Si solo habrá un gimnasio, se deja un único registro y no cambia nada más.
+**Varios gimnasios, una sola base de datos.** Todas las tablas de negocio llevan `gym_id` y cada consulta filtra por el gimnasio del usuario que la hace, así ningún gimnasio ve los socios, planes ni ejercicios de otro. Cada gimnasio tiene su propia marca (nombre, logo, color).
+
+**Autoinscripción con código.** Cada gimnasio tiene un `codigo` corto (p. ej. `DEMO01`) que reparte a sus socios. El socio se registra solo desde la app con ese código y queda inscrito en ese gimnasio. Entrenadores y administradores no se autoinscriben: los crea el administrador (el primero de cada gimnasio se crea al dar de alta el gimnasio).
+
+En la base las tablas van en plural (`gyms`, `users`…) porque `user` es palabra reservada en PostgreSQL.
 
 | Tabla | Campos principales |
 |---|---|
-| `gym` | id, nombre, logo_url, color_acento |
+| `gym` | id, nombre, codigo (único, para la autoinscripción), logo_url, color_acento |
 | `user` | id, gym_id, rol, email (único), password_hash, nombre, entrenador_id (para socios), activo, creado_en |
 | `exercise` | id, gym_id, nombre, grupo_muscular, equipo |
 | `plan` | id, gym_id, nombre, sesiones_por_semana, creado_por |
@@ -83,11 +87,11 @@ Prefijo `/api/v1`. Documentación automática en `/docs`.
 
 | Área | Rutas | Quién |
 |---|---|---|
-| Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | todos |
+| Auth | `POST /auth/register` (socio, con código del gimnasio), `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | todos |
 | Yo | `GET /me`, `GET /me/today` (rutina de hoy + semana), `GET /me/progress?exercise_id=` | socio |
 | Plan del socio | `GET /me/plan` (plan vigente con ejercicios, para guardar offline) | socio |
 | Sincronización | `POST /sync` (lote de sesiones y series) | socio |
-| Gimnasio | `GET /gym/branding` (nombre, logo, color) | todos |
+| Gimnasio | `GET /gyms/by-code/{codigo}` (nombre, logo y color, sin iniciar sesión: valida el código al registrarse), `GET /gym` (incluye el código) | todos · entrenador, admin |
 | Socios | `GET /members?filter=low\|noplan\|away`, `GET /members/{id}` | entrenador, admin |
 | Planes | CRUD `/plans`, `POST /plans/{id}/assign` | entrenador |
 | Ejercicios | CRUD `/exercises?group=` | entrenador |
@@ -138,13 +142,14 @@ Estimación pensando en 1–2 personas a tiempo parcial. Cada fase termina con a
 **Listo cuando:** `docker compose up` levanta la API y la app abre en el emulador.
 
 ### Fase 1 · Usuarios y acceso (semanas 2–3)
-- [ ] Modelos `gym` y `user`, migración inicial, script de datos de ejemplo (`seed`).
-- [ ] Login, refresco y logout con JWT; `require_role`.
-- [ ] Login del panel con cookie.
-- [ ] Android: pantalla de inicio de sesión real, token guardado, cierre de sesión.
-- [ ] Tests: login correcto/incorrecto, acceso por rol.
+- [x] Modelos `gym` y `user`, migración inicial, script de datos de ejemplo (`seed`).
+- [x] Autoinscripción del socio con el código del gimnasio.
+- [x] Login, refresco y logout con JWT; `require_role`.
+- [x] Login del panel con cookie.
+- [ ] Android: inicio de sesión y registro con código reales, token guardado, cierre de sesión.
+- [x] Tests: registro con código, login correcto/incorrecto, acceso por rol, un gimnasio no ve datos de otro.
 
-**Listo cuando:** un socio entra desde la app y un entrenador entra al panel.
+**Listo cuando:** un socio se registra con el código de su gimnasio y entra desde la app, y un entrenador entra al panel.
 
 ### Fase 2 · Ejercicios y planes (semanas 3–5)
 - [ ] Modelos `exercise`, `plan`, `plan_exercise`, `plan_assignment`.
@@ -193,8 +198,8 @@ Estimación pensando en 1–2 personas a tiempo parcial. Cada fase termina con a
 
 ## 8. Preguntas abiertas
 
-1. ¿Será **un solo gimnasio** o varios con su propia marca? (El modelo ya soporta varios.)
+1. ~~¿Un solo gimnasio o varios?~~ **Resuelto:** varios, cada uno con su marca y sus socios, en una misma base de datos.
 2. ¿Cuántas personas trabajan y para **qué fecha** hay que entregar?
-3. ¿Quién **crea las cuentas** de los socios: el admin desde el panel, o se registran solos?
+3. ~~¿Quién crea las cuentas de los socios?~~ **Resuelto:** se registran solos con el código del gimnasio.
 4. ¿Los **avisos** a socios inactivos son solo un registro, o deben llegar al teléfono (notificaciones push con Firebase)?
 5. ¿Dónde se va a **desplegar** (servidor de la universidad, nube gratuita…)?

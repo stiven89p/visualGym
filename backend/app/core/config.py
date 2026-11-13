@@ -1,7 +1,10 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_SECRET = "dev-secret-change-me-solo-para-desarrollo"
 
 
 class Settings(BaseSettings):
@@ -12,7 +15,19 @@ class Settings(BaseSettings):
     app_name: str = "GYMVISUAL"
     environment: Literal["development", "test", "production"] = "development"
     database_url: str = "postgresql+asyncpg://gymvisual:gymvisual@localhost:5432/gymvisual"
-    secret_key: str = "dev-secret-change-me"
+    secret_key: str = DEV_SECRET
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @model_validator(mode="after")
+    def _no_dev_secret_in_production(self) -> Self:
+        if self.is_production and (self.secret_key == DEV_SECRET or len(self.secret_key) < 32):
+            raise ValueError(
+                "GV_SECRET_KEY debe ser una clave propia de 32+ caracteres en producción"
+            )
+        return self
 
 
 @lru_cache
