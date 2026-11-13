@@ -15,6 +15,22 @@ docker compose up -d --build
 - Documentación de la API: http://localhost:8000/docs
 - Panel: http://localhost:8000/panel/
 
+## Datos de ejemplo
+
+```
+docker compose exec api python -m app.seed
+```
+
+Crea dos gimnasios, cada uno con un administrador, un entrenador y un socio (contraseña `demo1234`):
+
+| Gimnasio | Código | Cuentas |
+|---|---|---|
+| Gimnasio Demo | `DEMO01` | `admin.demo@example.com`, `entrenador.demo@example.com`, `socio.demo@example.com` |
+| Titan Fitness | `TITAN2` | `admin.titan@example.com`, `entrenador.titan@example.com`, `socio.titan@example.com` |
+
+El panel (http://localhost:8000/panel/) acepta entrenadores y administradores. Los socios se registran
+desde la app con el código de su gimnasio (`POST /api/v1/auth/register`).
+
 ## Trabajar en el backend sin Docker
 
 ```
@@ -34,11 +50,12 @@ Comprobaciones antes de subir cambios:
 .venv\Scripts\pytest
 ```
 
-Migraciones (con Postgres levantado):
+Nueva migración después de cambiar un modelo. Se genera dentro del contenedor y queda en
+`backend/alembic/versions`; al arrancar, la API aplica las pendientes:
 
 ```
-.venv\Scripts\alembic revision --autogenerate -m "descripcion"
-.venv\Scripts\alembic upgrade head
+docker compose build api
+docker compose run --rm -v "%cd%/backend/alembic/versions:/srv/alembic/versions" api alembic revision --autogenerate -m "descripcion"
 ```
 
 ## App Android
