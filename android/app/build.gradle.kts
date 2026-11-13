@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -15,8 +17,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        // 10.0.2.2 es el "localhost" del ordenador visto desde el emulador.
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/api/v1/\"")
+        // En desarrollo la app habla con la API del ordenador por un túnel de adb:
+        //   adb reverse tcp:8000 tcp:8000
+        // Sirve igual en el emulador y en un teléfono conectado por USB.
+        buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8000/api/v1/\"")
     }
 
     buildTypes {
@@ -44,6 +48,14 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.viewmodel.compose)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

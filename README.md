@@ -68,4 +68,18 @@ gradlew.bat assembleDebug
 ```
 
 El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
-En el emulador, la app llama a la API en `http://10.0.2.2:8000` (el `localhost` del ordenador).
+
+### Conectar la app con la API
+
+En desarrollo la app llama a `http://127.0.0.1:8000`, que llega a la API del ordenador por un túnel
+de adb. Con el emulador abierto (o un teléfono conectado por USB) y la API levantada:
+
+```
+%LOCALAPPDATA%\Android\Sdk\platform-tools\adb reverse tcp:8000 tcp:8000
+```
+
+Hay que repetirlo cada vez que se reinicia el emulador o se reconecta el teléfono. Si la app dice
+"No se pudo conectar con el servidor", casi siempre falta este paso o la API no está levantada.
+
+Para probar: en la app, "Tengo un código de mi gimnasio" y el código `DEMO01` o `TITAN2`; o entrar
+con `socio.demo@example.com` / `demo1234`.

@@ -1,5 +1,8 @@
 package com.gymvisual.app.ui.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -17,15 +20,51 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.gymvisual.app.data.remote.Me
 import com.gymvisual.app.ui.login.LoginScreen
 import com.gymvisual.app.ui.progress.ProgressScreen
+import com.gymvisual.app.ui.register.RegisterScreen
 import com.gymvisual.app.ui.routine.RoutineScreen
+import com.gymvisual.app.ui.session.SessionState
 import com.gymvisual.app.ui.today.TodayScreen
+
+/**
+ * La sesión decide qué grafo se muestra: al iniciar o cerrar sesión la app cambia
+ * de uno a otro sola, sin que las pantallas tengan que navegar.
+ */
+@Composable
+fun GvNavHost(session: SessionState, onLogout: () -> Unit) {
+    when (session) {
+        SessionState.Loading ->
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        is SessionState.LoggedOut -> AuthNavHost(gymName = session.lastGym?.nombre)
+        is SessionState.LoggedIn -> MainNavHost(me = session.me, onLogout = onLogout)
+    }
+}
+
+@Composable
+private fun AuthNavHost(gymName: String?) {
+    val navController = rememberNavController()
+    NavHost(
+        navController = navController,
+        startDestination = LoginRoute,
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    ) {
+        composable<LoginRoute> {
+            LoginScreen(
+                gymName = gymName,
+                onCreateAccount = { navController.navigate(RegisterRoute) },
+            )
+        }
+        composable<RegisterRoute> {
+            RegisterScreen(onBackToLogin = { navController.popBackStack() })
+        }
+    }
+}
 
 private data class Tab(val route: Any, val label: String, val icon: ImageVector)
 
@@ -35,7 +74,8 @@ private val tabs = listOf(
 )
 
 @Composable
-fun GvNavHost(navController: NavHostController = rememberNavController()) {
+private fun MainNavHost(me: Me, onLogout: () -> Unit) {
+    val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val destination = entry?.destination
     val showBar = tabs.any { tab -> destination?.hasRoute(tab.route::class) == true }
@@ -71,18 +111,15 @@ fun GvNavHost(navController: NavHostController = rememberNavController()) {
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = LoginRoute,
+            startDestination = TodayRoute,
             modifier = Modifier.padding(padding),
         ) {
-            composable<LoginRoute> {
-                LoginScreen(onLoggedIn = {
-                    navController.navigate(TodayRoute) {
-                        popUpTo<LoginRoute> { inclusive = true }
-                    }
-                })
-            }
             composable<TodayRoute> {
-                TodayScreen(onStartRoutine = { navController.navigate(RoutineRoute) })
+                TodayScreen(
+                    me = me,
+                    onStartRoutine = { navController.navigate(RoutineRoute) },
+                    onLogout = onLogout,
+                )
             }
             composable<RoutineRoute> {
                 RoutineScreen(onClose = { navController.popBackStack() })

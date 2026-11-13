@@ -146,7 +146,7 @@ Estimación pensando en 1–2 personas a tiempo parcial. Cada fase termina con a
 - [x] Autoinscripción del socio con el código del gimnasio.
 - [x] Login, refresco y logout con JWT; `require_role`.
 - [x] Login del panel con cookie.
-- [ ] Android: inicio de sesión y registro con código reales, token guardado, cierre de sesión.
+- [x] Android: inicio de sesión y registro con código reales, token guardado, cierre de sesión.
 - [x] Tests: registro con código, login correcto/incorrecto, acceso por rol, un gimnasio no ve datos de otro.
 
 **Listo cuando:** un socio se registra con el código de su gimnasio y entra desde la app, y un entrenador entra al panel.
