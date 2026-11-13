@@ -4,9 +4,11 @@ os.environ["GV_DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 os.environ["GV_ENVIRONMENT"] = "test"
 
 from collections.abc import AsyncIterator  # noqa: E402
+from typing import Any  # noqa: E402
 
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
+from sqlalchemy import event  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
@@ -22,6 +24,12 @@ PASSWORD = "secreta123"
 async def db() -> AsyncIterator[AsyncSession]:
     """Base SQLite en memoria, nueva en cada test."""
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+
+    # SQLite no aplica las claves foráneas si no se le pide; así se parece más a PostgreSQL.
+    @event.listens_for(engine.sync_engine, "connect")
+    def _foreign_keys(dbapi_connection: Any, _record: Any) -> None:
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(engine, expire_on_commit=False)

@@ -3,9 +3,9 @@
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.core.deps import Db, Staff
 from app.models.training import MuscleGroup, Plan, PlanExercise
@@ -28,6 +28,9 @@ from app.schemas.training import (
 from app.services import training
 
 router = APIRouter()
+
+# Texto de búsqueda (nombre o correo): más largo no tiene sentido y encarece la consulta.
+Search = Annotated[str | None, Query(max_length=100)]
 
 
 @contextmanager
@@ -77,7 +80,7 @@ async def _plan_out(db: Db, plan: Plan) -> PlanOut:
 
 @router.get("/exercises", response_model=list[ExerciseOut], tags=["ejercicios"])
 async def list_exercises(
-    user: Staff, db: Db, group: MuscleGroup | None = None, q: str | None = None
+    user: Staff, db: Db, group: MuscleGroup | None = None, q: Search = None
 ) -> list[ExerciseOut]:
     items = await training.list_exercises(db, user.gym_id, group, q)
     return [ExerciseOut.model_validate(e) for e in items]
@@ -247,7 +250,7 @@ async def list_members(
     user: Staff,
     db: Db,
     filter: Literal["noplan"] | None = None,  # noqa: A002  (nombre del parámetro en la URL)
-    q: str | None = None,
+    q: Search = None,
 ) -> list[MemberOut]:
     rows = await training.list_members(db, user.gym_id, filter, q)
     return [

@@ -144,3 +144,46 @@ async def test_panel_cannot_touch_another_gym(
     )
     assert r.status_code == 404
     assert (await training.get_plan(db, other_gym.id, plan_ajeno.id)).nombre == "Plan Titan"
+
+
+async def test_add_to_plan_is_all_or_nothing(
+    panel: AsyncClient, db: AsyncSession, gym: Gym, other_gym: Gym
+) -> None:
+    gym_id = gym.id
+    await post(panel, "/panel/ejercicios", nombre="Sentadilla", grupo="Piernas", equipo="Barra")
+    location = await post(panel, "/panel/planes", nombre="Piernas", sesiones="3")
+    plan_id = location.rsplit("=", 1)[1]
+    propio = str((await training.list_exercises(db, gym_id))[0].id)
+    ajeno = await training.create_exercise(
+        db, other_gym.id, nombre="Ajeno", grupo=training.MuscleGroup.CORE, equipo="Barra"
+    )
+
+    # Un id de otro gimnasio: no se guarda nada, ni siquiera el ejercicio propio.
+    csrf = panel.cookies[CSRF_COOKIE]
+    r = await panel.post(
+        "/panel/ejercicios/agregar",
+        data={"csrf_token": csrf, "plan_id": plan_id, "exercise_ids": [propio, str(ajeno.id)]},
+    )
+    assert r.status_code == 404
+    db.expire_all()
+    assert (await training.get_plan(db, gym_id, uuid.UUID(plan_id))).ejercicios == []
+
+    # Repetidos: se agrega una sola vez.
+    await post(panel, "/panel/ejercicios/agregar", plan_id=plan_id, exercise_ids=[propio, propio])
+    db.expire_all()
+    assert len((await training.get_plan(db, gym_id, uuid.UUID(plan_id))).ejercicios) == 1
+
+
+async def test_add_to_plan_rejects_huge_lists(panel: AsyncClient, gym: Gym) -> None:
+    location = await post(panel, "/panel/planes", nombre="Piernas", sesiones="3")
+    plan_id = location.rsplit("=", 1)[1]
+    ids = [str(uuid.uuid4()) for _ in range(51)]
+    location = await post(panel, "/panel/ejercicios/agregar", plan_id=plan_id, exercise_ids=ids)
+    assert "Puedes agregar hasta 50" in (await panel.get(location)).text
+
+
+async def test_panel_ignores_unknown_filter_and_long_search(panel: AsyncClient) -> None:
+    r = await panel.get('/panel/socios?filtro="><b>x</b>&q=' + "a" * 500)
+    assert r.status_code == 200
+    assert "<b>x</b>" not in r.text and "&lt;b&gt;" not in r.text
+    assert "a" * 101 not in r.text
