@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import utcnow
 from app.models.training import Exercise, MuscleGroup, Plan, PlanAssignment, PlanExercise
 from app.models.user import Role, User
+from app.models.workouts import SetLog
 
 
 class NotFound(Exception):
@@ -82,7 +83,7 @@ async def update_exercise(
 
 async def delete_exercise(db: AsyncSession, gym_id: uuid.UUID, exercise_id: uuid.UUID) -> None:
     exercise = await get_exercise(db, gym_id, exercise_id)
-    message = "Este ejercicio está en algún plan. Quítalo de los planes antes de borrarlo"
+    message = "Este ejercicio está en algún plan o tiene series registradas: no se puede borrar"
     if await _exercise_in_use(db, exercise.id):
         raise Conflict(message)
     await db.delete(exercise)
@@ -91,12 +92,12 @@ async def delete_exercise(db: AsyncSession, gym_id: uuid.UUID, exercise_id: uuid
 
 
 async def _exercise_in_use(db: AsyncSession, exercise_id: uuid.UUID) -> bool:
-    count = await db.scalar(
-        select(func.count())
-        .select_from(PlanExercise)
-        .where(PlanExercise.exercise_id == exercise_id)
-    )
-    return bool(count)
+    """En algún plan, o con series registradas por algún socio."""
+    for column in (PlanExercise.exercise_id, SetLog.exercise_id):
+        count = await db.scalar(select(func.count()).where(column == exercise_id))
+        if count:
+            return True
+    return False
 
 
 # --- Planes ---------------------------------------------------------------------
