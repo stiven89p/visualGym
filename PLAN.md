@@ -92,9 +92,9 @@ Prefijo `/api/v1`. Documentación automática en `/docs`.
 | Plan del socio | `GET /me/plan` (plan vigente con ejercicios, para guardar offline) | socio |
 | Sincronización | `POST /sync` (lote de sesiones y series) | socio |
 | Gimnasio | `GET /gyms/by-code/{codigo}` (nombre, logo y color, sin iniciar sesión: valida el código al registrarse), `GET /gym` (incluye el código) | todos · entrenador, admin |
-| Socios | `GET /members?filter=low\|noplan\|away`, `GET /members/{id}` | entrenador, admin |
-| Planes | CRUD `/plans`, `POST /plans/{id}/assign` | entrenador |
-| Ejercicios | CRUD `/exercises?group=` | entrenador |
+| Socios | `GET /members?filter=noplan&q=` (`low` y `away` en la fase 4), `GET /members/{id}` | entrenador, admin |
+| Planes | CRUD `/plans`, filas en `/plans/{id}/exercises`, `POST /plans/{id}/assign` | entrenador, admin |
+| Ejercicios | CRUD `/exercises?group=&q=` | entrenador, admin |
 | Resumen | `GET /stats/overview`, `GET /stats/attendance?days=7` | admin |
 | Avisos | `POST /members/{id}/notice` | admin |
 | Marca | `PUT /gym/branding`, `POST /gym/logo` | admin |
@@ -152,12 +152,18 @@ Estimación pensando en 1–2 personas a tiempo parcial. Cada fase termina con a
 **Listo cuando:** un socio se registra con el código de su gimnasio y entra desde la app, y un entrenador entra al panel.
 
 ### Fase 2 · Ejercicios y planes (semanas 3–5)
-- [ ] Modelos `exercise`, `plan`, `plan_exercise`, `plan_assignment`.
-- [ ] API CRUD de ejercicios y planes; asignar plan a socio.
-- [ ] Panel: **Ejercicios** (filtro por grupo), **Planes** (crear, editar, quitar ejercicios), **Mis socios** (lista, filtros, asignar plan).
-- [ ] Tests de servicios de planes.
+- [x] Modelos `exercise`, `plan`, `plan_exercise`, `plan_assignment`.
+- [x] API CRUD de ejercicios y planes; asignar plan a socio.
+- [x] Panel: **Ejercicios** (filtro por grupo), **Planes** (crear, editar, quitar ejercicios), **Mis socios** (lista, filtros, asignar plan).
+- [x] Tests de servicios de planes.
 
 **Listo cuando:** un entrenador crea un plan desde el panel y se lo asigna a un socio.
+
+Notas de lo construido:
+- El panel guarda cada cambio al momento (no hay «Guardar plan» ni «Deshacer» como en el diseño).
+- «Mis socios» muestra todos los socios del gimnasio; repartir socios entre entrenadores queda pendiente.
+- El filtro «Sin plan» ya funciona. «Adherencia baja» y la columna de adherencia llegan en la fase 4, cuando haya sesiones registradas.
+- No se puede borrar un plan que tenga socios, ni un ejercicio que esté en algún plan.
 
 ### Fase 3 · Entrenar sin conexión (semanas 5–7) — la más delicada
 - [ ] Modelos `workout_session` y `set_log`; `POST /sync` idempotente.

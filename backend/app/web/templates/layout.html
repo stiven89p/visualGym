@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body_attrs %}style="--accent: {{ gym.color_acento | accent }}" hx-boost="true"{% endblock %}
+{% block content %}
+<div class="shell">
+  <nav class="side" aria-label="Panel">
+    <div class="side-gym">
+      <span class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+      </span>
+      <span class="side-names">
+        <strong>{{ gym.nombre }}</strong>
+        <span>{{ role_label }} · {{ user.nombre.split(" ")[0] }}</span>
+      </span>
+    </div>
+
+    <div class="side-links">
+      {% for key, href, label in [
+        ("socios", "/panel/socios", "Mis socios"),
+        ("planes", "/panel/planes", "Planes de entrenamiento"),
+        ("ejercicios", "/panel/ejercicios", "Ejercicios"),
+      ] %}
+      <a href="{{ href }}" {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="side-foot">
+      <div class="side-code">
+        <span>Código para socios</span>
+        <strong class="num">{{ gym.codigo }}</strong>
+      </div>
+      <form method="post" action="/panel/logout" hx-boost="false">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn ghost wide" type="submit">Salir</button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="main">
+    {% if flash %}<p class="alert" role="alert">{{ flash }}</p>{% endif %}
+    {% block page %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

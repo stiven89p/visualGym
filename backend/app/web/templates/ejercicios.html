@@ -1,0 +1,91 @@
+{% extends "layout.html" %}
+{% block page %}
+<header class="page-head">
+  <div>
+    <h1>Ejercicios</h1>
+    <p class="muted">La biblioteca del gimnasio. Agrega ejercicios a tus planes desde aquí.</p>
+  </div>
+  <div class="head-actions">
+    <form class="field" method="get" action="/panel/ejercicios" role="search">
+      <label for="buscar-ej">Buscar ejercicio</label>
+      <input id="buscar-ej" type="search" name="q" value="{{ q }}" placeholder="Nombre">
+      {% if grupo %}<input type="hidden" name="grupo" value="{{ grupo }}">{% endif %}
+    </form>
+    <details class="pop">
+      <summary class="btn">+ Nuevo ejercicio</summary>
+      <form class="pop-body" method="post" action="/panel/ejercicios">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label for="ej-nombre">Nombre</label>
+          <input id="ej-nombre" type="text" name="nombre" maxlength="120" required placeholder="Ej. Press de banca">
+        </div>
+        <div class="field">
+          <label for="ej-grupo">Grupo muscular</label>
+          <select id="ej-grupo" name="grupo" required>
+            {% for g in groups %}<option {% if g == grupo %}selected{% endif %}>{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="ej-equipo">Equipo</label>
+          <input id="ej-equipo" type="text" name="equipo" maxlength="60" required placeholder="Ej. Barra, Mancuernas, Peso corporal">
+        </div>
+        <button class="btn" type="submit">Crear ejercicio</button>
+      </form>
+    </details>
+  </div>
+</header>
+
+<div class="chips" role="group" aria-label="Filtrar por grupo muscular">
+  <a class="chip" href="/panel/ejercicios" {% if not grupo %}aria-current="true"{% endif %}>Todos</a>
+  {% for g in groups %}
+  <a class="chip" href="/panel/ejercicios?grupo={{ g }}" {% if g == grupo %}aria-current="true"{% endif %}>{{ g }}</a>
+  {% endfor %}
+</div>
+
+<p class="muted small">{{ plural(exercises | length, "ejercicio", "ejercicios") }}</p>
+
+{% if not exercises %}
+<p class="empty">
+  {% if q or grupo %}Ningún ejercicio coincide con ese filtro.{% else %}La biblioteca está vacía. Crea el primer ejercicio con «Nuevo ejercicio».{% endif %}
+</p>
+{% else %}
+<div class="grid">
+  {% for e in exercises %}
+  <div class="ex-card">
+    <div class="ex-top">
+      <div class="stack">
+        <span class="eyebrow">{{ e.grupo_muscular.value }}</span>
+        <strong class="title">{{ e.nombre }}</strong>
+      </div>
+      <label class="pick" title="Seleccionar {{ e.nombre }}">
+        <input form="agregar" type="checkbox" name="exercise_ids" value="{{ e.id }}" aria-label="Seleccionar {{ e.nombre }}">
+        <svg class="plus" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <svg class="check" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </label>
+    </div>
+    <div class="ex-foot">
+      <span class="tag">{{ e.equipo }}</span>
+      <form method="post" action="/panel/ejercicios/{{ e.id }}/borrar">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="link-btn" type="submit" hx-confirm="¿Borrar «{{ e.nombre }}» de la biblioteca?">Borrar</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<form id="agregar" class="add-bar" method="post" action="/panel/ejercicios/agregar">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if plans %}
+  <span>Marca ejercicios con <strong>+</strong> y agrégalos a un plan:</span>
+  <label class="sr-only" for="agregar-plan">Plan</label>
+  <select id="agregar-plan" name="plan_id" required>
+    {% for p in plans %}<option value="{{ p.id }}">{{ p.nombre }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Agregar a un plan</button>
+  {% else %}
+  <span>Para agregar ejercicios a un plan, primero <a href="/panel/planes">crea un plan</a>.</span>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

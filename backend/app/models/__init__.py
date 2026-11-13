@@ -2,6 +2,18 @@
 
 from app.db.base import Base
 from app.models.gym import Gym
+from app.models.training import Exercise, MuscleGroup, Plan, PlanAssignment, PlanExercise
 from app.models.user import RefreshToken, Role, User
 
-__all__ = ["Base", "Gym", "RefreshToken", "Role", "User"]
+__all__ = [
+    "Base",
+    "Exercise",
+    "Gym",
+    "MuscleGroup",
+    "Plan",
+    "PlanAssignment",
+    "PlanExercise",
+    "RefreshToken",
+    "Role",
+    "User",
+]
