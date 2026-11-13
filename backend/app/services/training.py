@@ -82,27 +82,34 @@ async def update_exercise(
 
 async def delete_exercise(db: AsyncSession, gym_id: uuid.UUID, exercise_id: uuid.UUID) -> None:
     exercise = await get_exercise(db, gym_id, exercise_id)
-    en_uso = await db.scalar(
+    message = "Este ejercicio está en algún plan. Quítalo de los planes antes de borrarlo"
+    if await _exercise_in_use(db, exercise.id):
+        raise Conflict(message)
+    await db.delete(exercise)
+    # Si alguien lo agregó a un plan justo ahora, la clave foránea lo impide.
+    await _commit_unique(db, message)
+
+
+async def _exercise_in_use(db: AsyncSession, exercise_id: uuid.UUID) -> bool:
+    count = await db.scalar(
         select(func.count())
         .select_from(PlanExercise)
-        .where(PlanExercise.exercise_id == exercise.id)
+        .where(PlanExercise.exercise_id == exercise_id)
     )
-    if en_uso:
-        raise Conflict("Este ejercicio está en algún plan. Quítalo de los planes antes de borrarlo")
-    await db.delete(exercise)
-    await db.commit()
+    return bool(count)
 
 
 # --- Planes ---------------------------------------------------------------------
 
 
 async def list_plans(db: AsyncSession, gym_id: uuid.UUID) -> list[Plan]:
-    return list(await db.scalars(select(Plan).where(Plan.gym_id == gym_id).order_by(Plan.nombre)))
+    stmt = select(Plan).where(Plan.gym_id == gym_id, Plan.archivado_en.is_(None))
+    return list(await db.scalars(stmt.order_by(Plan.nombre)))
 
 
 async def get_plan(db: AsyncSession, gym_id: uuid.UUID, plan_id: uuid.UUID) -> Plan:
     plan: Plan | None = await db.scalar(
-        select(Plan).where(Plan.id == plan_id, Plan.gym_id == gym_id)
+        select(Plan).where(Plan.id == plan_id, Plan.gym_id == gym_id, Plan.archivado_en.is_(None))
     )
     if plan is None:
         raise NotFound
@@ -144,15 +151,19 @@ async def update_plan(
 
 
 async def delete_plan(db: AsyncSession, gym_id: uuid.UUID, plan_id: uuid.UUID) -> None:
+    """Borra el plan. Si algún socio lo tuvo, se archiva para no perder su historial."""
     plan = await get_plan(db, gym_id, plan_id)
-    asignados = await db.scalar(
-        select(func.count())
-        .select_from(PlanAssignment)
-        .where(PlanAssignment.plan_id == plan.id, PlanAssignment.hasta.is_(None))
+    asignaciones = (
+        select(func.count()).select_from(PlanAssignment).where(PlanAssignment.plan_id == plan.id)
     )
-    if asignados:
+    if await db.scalar(asignaciones.where(PlanAssignment.hasta.is_(None))):
         raise Conflict("Hay socios con este plan. Cámbiales el plan antes de borrarlo")
-    await db.delete(plan)
+    if await db.scalar(asignaciones):
+        plan.archivado_en = utcnow()
+        # Sus ejercicios ya no hacen falta, y así quedan libres para borrarse de la biblioteca.
+        plan.ejercicios.clear()
+    else:
+        await db.delete(plan)
     await db.commit()
 
 
@@ -177,6 +188,32 @@ async def add_plan_exercise(
             peso_objetivo_kg=peso_objetivo_kg,
         )
     )
+    await db.commit()
+    return plan
+
+
+async def add_plan_exercises(
+    db: AsyncSession,
+    gym_id: uuid.UUID,
+    plan_id: uuid.UUID,
+    exercise_ids: list[uuid.UUID],
+    *,
+    series: int,
+    reps: str,
+) -> Plan:
+    """Agrega varios ejercicios al final del plan: todos o ninguno; los repetidos, una vez."""
+    plan = await get_plan(db, gym_id, plan_id)
+    exercises = [await get_exercise(db, gym_id, e) for e in dict.fromkeys(exercise_ids)]
+    for exercise in exercises:
+        plan.ejercicios.append(
+            PlanExercise(
+                exercise=exercise,
+                orden=len(plan.ejercicios) + 1,
+                series=series,
+                reps=reps,
+                peso_objetivo_kg=None,
+            )
+        )
     await db.commit()
     return plan
 
@@ -225,13 +262,18 @@ async def assign_plan(
     """Asigna el plan al socio. Si ya tenía otro, ese queda cerrado en el historial."""
     plan = await get_plan(db, gym_id, plan_id)
     socio = await _get_socio(db, gym_id, socio_id)
+    # Bloquea al socio hasta el commit: dos asignaciones a la vez se ponen en fila.
+    await db.execute(select(User.id).where(User.id == socio.id).with_for_update())
     actual = await _current_assignment(db, socio.id)
     if actual is not None:
         if actual.plan_id == plan.id:
             return
         actual.hasta = _today()
+        await db.flush()  # cierra la vigente antes de abrir la nueva (índice único parcial)
     db.add(PlanAssignment(socio_id=socio.id, plan_id=plan.id, desde=_today()))
-    await db.commit()
+    await _commit_unique(
+        db, "El plan de este socio acaba de cambiar. Revísalo y vuelve a intentarlo"
+    )
 
 
 async def unassign_plan(db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID) -> None:
@@ -242,11 +284,14 @@ async def unassign_plan(db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID
         await db.commit()
 
 
-async def assignment_history(db: AsyncSession, socio_id: uuid.UUID) -> list[PlanAssignment]:
-    """Asignaciones del socio; la vigente va al final."""
+async def assignment_history(
+    db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID
+) -> list[PlanAssignment]:
+    """Asignaciones del socio (de este gimnasio); la vigente va al final."""
+    socio = await _get_socio(db, gym_id, socio_id)
     stmt = (
         select(PlanAssignment)
-        .where(PlanAssignment.socio_id == socio_id)
+        .where(PlanAssignment.socio_id == socio.id)
         .order_by(PlanAssignment.hasta.is_(None), PlanAssignment.desde)
     )
     return list(await db.scalars(stmt))

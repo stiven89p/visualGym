@@ -1,9 +1,21 @@
 import enum
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint, Uuid
+from sqlalchemy import (
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -42,7 +54,17 @@ class Plan(Base):
     """Plan de entrenamiento: se crea una vez y se asigna a varios socios."""
 
     __tablename__ = "plans"
-    __table_args__ = (UniqueConstraint("gym_id", "nombre"),)
+    __table_args__ = (
+        # El nombre es único entre los planes en uso; uno archivado deja libre su nombre.
+        Index(
+            "uq_plans_gym_id_nombre_vigente",
+            "gym_id",
+            "nombre",
+            unique=True,
+            postgresql_where=text("archivado_en IS NULL"),
+            sqlite_where=text("archivado_en IS NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     gym_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gyms.id", ondelete="CASCADE"), index=True)
@@ -51,6 +73,8 @@ class Plan(Base):
     creado_por: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Un plan que algún socio tuvo no se borra: se archiva para conservar su historial.
+    archivado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     ejercicios: Mapped[list["PlanExercise"]] = relationship(
         order_by="PlanExercise.orden", lazy="selectin", cascade="all, delete-orphan"
@@ -83,13 +107,23 @@ class PlanAssignment(Base):
     """Qué plan tiene (o tuvo) un socio. La fila con `hasta` nulo es la vigente."""
 
     __tablename__ = "plan_assignments"
+    __table_args__ = (
+        # Como mucho un plan vigente por socio, aunque lleguen dos asignaciones a la vez.
+        Index(
+            "uq_plan_assignments_socio_id_vigente",
+            "socio_id",
+            unique=True,
+            postgresql_where=text("hasta IS NULL"),
+            sqlite_where=text("hasta IS NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     socio_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     plan_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("plans.id", ondelete="CASCADE"), index=True
+        ForeignKey("plans.id", ondelete="RESTRICT"), index=True
     )
     desde: Mapped[date] = mapped_column(Date)
     hasta: Mapped[date | None] = mapped_column(Date)

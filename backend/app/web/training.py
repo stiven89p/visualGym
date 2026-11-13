@@ -22,6 +22,8 @@ from app.web.session import PanelUser
 
 INVALID = "Revisa los datos del formulario."
 DEFAULT_SERIES, DEFAULT_REPS = 3, "10"
+MAX_SEARCH = 100
+MAX_ADD = 50
 
 
 async def csrf_protect(request: Request, csrf_token: Annotated[str, Form()]) -> None:
@@ -64,6 +66,8 @@ async def members_page(
     q: str = "",
     sel: uuid.UUID | None = None,
 ) -> Response:
+    filtro = filtro if filtro == "noplan" else ""
+    q = q[:MAX_SEARCH]
     todos = await training.list_members(db, user.gym_id)
     members = await training.list_members(db, user.gym_id, filtro or None, q)
     selected = next((m for m in members if m.user.id == sel), members[0] if members else None)
@@ -261,6 +265,7 @@ async def exercises_page(
     request: Request, user: PanelUser, db: Db, grupo: str = "", q: str = ""
 ) -> Response:
     group = MuscleGroup(grupo) if grupo in MuscleGroup else None
+    q = q[:MAX_SEARCH]
     return render(
         request,
         "ejercicios.html",
@@ -307,22 +312,21 @@ async def exercises_add_to_plan(
     """Agrega al plan los ejercicios marcados, con valores iniciales que luego se ajustan."""
     if not exercise_ids:
         return redirect("/panel/ejercicios", flash="Marca al menos un ejercicio para agregarlo.")
+    if len(exercise_ids) > MAX_ADD:
+        return redirect(
+            "/panel/ejercicios", flash=f"Puedes agregar hasta {MAX_ADD} ejercicios de una vez."
+        )
     try:
         plan = uuid.UUID(plan_id)
-        for exercise_id in exercise_ids:
-            await training.add_plan_exercise(
-                db,
-                user.gym_id,
-                plan,
-                exercise_id=uuid.UUID(exercise_id),
-                series=DEFAULT_SERIES,
-                reps=DEFAULT_REPS,
-                peso_objetivo_kg=None,
-            )
-    except training.NotFound:
-        raise _not_found() from None
+        ids = [uuid.UUID(e) for e in exercise_ids]
     except ValueError:
         return redirect("/panel/ejercicios", flash="Elige el plan al que quieres agregarlos.")
+    try:
+        await training.add_plan_exercises(
+            db, user.gym_id, plan, ids, series=DEFAULT_SERIES, reps=DEFAULT_REPS
+        )
+    except training.NotFound:
+        raise _not_found() from None
     return redirect(_url("/panel/planes", sel=plan))
 
 

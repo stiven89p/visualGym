@@ -2,9 +2,11 @@
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Gym, Role, User
+from app.models import Gym, Plan, PlanAssignment, Role, User
 from app.services import training
 from tests.conftest import login, make_user
 
@@ -191,7 +193,7 @@ async def test_reassigning_replaces_the_current_plan(
     row = await training.get_member(db, gym.id, member.id)
     assert row.plan is not None and row.plan.nombre == "Plan B"
     # El plan anterior queda en el historial, cerrado; solo uno está vigente.
-    historial = await training.assignment_history(db, member.id)
+    historial = await training.assignment_history(db, gym.id, member.id)
     assert [(h.plan_id == row.plan.id, h.hasta is None) for h in historial] == [
         (False, False),
         (True, True),
@@ -267,3 +269,102 @@ async def test_gyms_are_isolated(
 
     # El mismo nombre de ejercicio puede existir en dos gimnasios.
     assert (await client.post("/api/v1/exercises", json=PRESS, headers=titan)).status_code == 201
+
+
+# --- Hallazgos de la revisión de seguridad -------------------------------------
+
+
+async def test_assignment_history_is_scoped_to_the_gym(
+    db: AsyncSession, gym: Gym, other_gym: Gym, member: User
+) -> None:
+    with pytest.raises(training.NotFound):
+        await training.assignment_history(db, other_gym.id, member.id)
+
+
+async def test_database_rejects_two_current_plans_for_one_member(
+    db: AsyncSession, gym: Gym, trainer: User, member: User
+) -> None:
+    a = await training.create_plan(
+        db, gym.id, creado_por=trainer.id, nombre="A", sesiones_por_semana=3
+    )
+    b = await training.create_plan(
+        db, gym.id, creado_por=trainer.id, nombre="B", sesiones_por_semana=3
+    )
+    hoy = training._today()
+    db.add_all(
+        [
+            PlanAssignment(socio_id=member.id, plan_id=a.id, desde=hoy),
+            PlanAssignment(socio_id=member.id, plan_id=b.id, desde=hoy),
+        ]
+    )
+    with pytest.raises(IntegrityError):
+        await db.commit()
+
+
+async def test_deleting_a_used_plan_keeps_the_history(
+    client: AsyncClient, db: AsyncSession, gym: Gym, staff: dict[str, str], member: User
+) -> None:
+    viejo = await new_plan(client, staff, "Plan viejo")
+    nuevo = await new_plan(client, staff, "Plan nuevo")
+    for plan in (viejo, nuevo):
+        await client.post(
+            f"/api/v1/plans/{plan}/assign", json={"socio_id": str(member.id)}, headers=staff
+        )
+
+    assert (await client.delete(f"/api/v1/plans/{viejo}", headers=staff)).status_code == 204
+
+    # Desaparece de la lista y ya no se puede usar...
+    assert [p["nombre"] for p in (await client.get("/api/v1/plans", headers=staff)).json()] == [
+        "Plan nuevo"
+    ]
+    assert (await client.get(f"/api/v1/plans/{viejo}", headers=staff)).status_code == 404
+    r = await client.post(
+        f"/api/v1/plans/{viejo}/assign", json={"socio_id": str(member.id)}, headers=staff
+    )
+    assert r.status_code == 404
+    # ...pero el historial del socio lo conserva.
+    historial = await training.assignment_history(db, gym.id, member.id)
+    assert len(historial) == 2
+    # Su nombre queda libre para un plan nuevo.
+    assert (
+        await client.post(
+            "/api/v1/plans", json={"nombre": "Plan viejo", "sesiones_por_semana": 2}, headers=staff
+        )
+    ).status_code == 201
+
+
+async def test_unused_plan_is_really_deleted(
+    client: AsyncClient, db: AsyncSession, staff: dict[str, str]
+) -> None:
+    plan = await new_plan(client, staff)
+    await client.delete(f"/api/v1/plans/{plan}", headers=staff)
+    assert await db.scalar(select(Plan).where(Plan.nombre == "Fuerza 5×5")) is None
+
+
+async def test_exercise_delete_race_is_a_conflict_not_a_crash(
+    client: AsyncClient,
+    staff: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    press = await new_exercise(client, staff)
+    plan = await new_plan(client, staff)
+    await client.post(
+        f"/api/v1/plans/{plan}/exercises",
+        json={"exercise_id": press, "series": 3, "reps": "10"},
+        headers=staff,
+    )
+
+    # Simula que el ejercicio entró en un plan justo después de comprobarlo.
+    async def never_in_use(*_: object) -> bool:
+        return False
+
+    monkeypatch.setattr(training, "_exercise_in_use", never_in_use)
+    r = await client.delete(f"/api/v1/exercises/{press}", headers=staff)
+    assert r.status_code == 409
+
+
+async def test_search_text_has_a_length_limit(client: AsyncClient, staff: dict[str, str]) -> None:
+    largo = "a" * 101
+    assert (await client.get(f"/api/v1/exercises?q={largo}", headers=staff)).status_code == 422
+    assert (await client.get(f"/api/v1/members?q={largo}", headers=staff)).status_code == 422
+    assert (await client.get(f"/api/v1/members?q={'a' * 100}", headers=staff)).status_code == 200
