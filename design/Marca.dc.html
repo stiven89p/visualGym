@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel del administrador · Marca de la app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#F3F5F7}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; background: #0C0E11; color: #F3F5F7; font-family: Inter, system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: stretch">
+<nav aria-label="Panel" style="flex: 1 1 220px; box-sizing: border-box; padding: 24px 16px; background: #101317; border-right: 1px solid #262B33; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<div style="width: 36px; height: 36px; border-radius: 10px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0C0E11" stroke-width="2.2" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px">Gimnasio Universitario</span>
+<span style="font-size: 12px; color: #A9B1BD">Administración</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="Admin.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; color: #C3C9D2">Resumen</a>
+<a href="Socios.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; color: #C3C9D2">Socios</a>
+<a href="Entrenador.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; color: #C3C9D2">Entrenadores</a>
+<a href="Marca.dc.html" aria-current="page" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; background: #1C2026; font-size: 14px; font-weight: 600; text-decoration: none; color: {{accent}}">Marca de la app</a>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Marca de la app</h1>
+<span style="font-size: 14px; color: #A9B1BD">Así ven tus socios la app en su teléfono.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px">
+<section aria-label="Ajustes de marca" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div style="padding: 24px; border-radius: 20px; background: #15181D; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="nombre-gym" style="font-size: 13px; font-weight: 500; color: #C3C9D2">Nombre del gimnasio</label>
+<input id="nombre-gym" type="text" placeholder="Gimnasio Universitario" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #2E343D; background: #0C0E11; color: #F3F5F7; font-family: inherit; font-size: 15px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 500; color: #C3C9D2">Logo</span>
+<button type="button" style="display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 14px; border: 1px dashed #3A414B; background: transparent; color: #F3F5F7; font-family: inherit; text-align: left; cursor: pointer">
+<span style="flex: none; width: 56px; height: 56px; border-radius: 14px; background: {{pick}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0C0E11" stroke-width="2.2" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+</span>
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">Subir logo</span>
+<span style="font-size: 13px; color: #A9B1BD">PNG o SVG, cuadrado, mínimo 512 × 512 px</span>
+</span>
+</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span id="color-label" style="font-size: 13px; font-weight: 500; color: #C3C9D2">Color principal</span>
+<div role="group" aria-labelledby="color-label" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="{{s.style}}">
+<span style="{{s.chip}}">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0C0E11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="{{s.mark}}"><path d="M20 6 9 17l-5-5"/></svg>
+</span>
+<span style="font-size: 13px; font-weight: 500">{{s.label}}</span>
+</button>
+</sc-for>
+</div>
+<span style="font-size: 13px; color: #A9B1BD">Los cuatro colores mantienen el texto oscuro legible sobre los botones.</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<button type="button" onClick="{{save}}" style="height: 48px; padding: 0 24px; border-radius: 12px; border: 0; background: {{accent}}; color: #0C0E11; font-family: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Guardar cambios</button>
+<span style="font-size: 13px; color: #A9B1BD">{{saveNote}}</span>
+</div>
+</section>
+<section aria-label="Vista previa en el teléfono" style="flex: 0 1 300px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div style="width: 280px; height: 560px; box-sizing: border-box; padding: 10px; border-radius: 40px; background: #1C2026; border: 1px solid #2E343D">
+<div style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 32px; background: #0C0E11; padding: 22px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="width: 28px; height: 28px; border-radius: 8px; background: {{pick}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0C0E11" stroke-width="2.4" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 12px">Gimnasio Universitario</span>
+</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.1">Hola, Laura</span>
+<div style="border-radius: 18px; background: {{pick}}; color: #0C0E11; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase">Rutina de hoy</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.1">Tren superior A</span>
+<span style="display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 12px; background: #0C0E11; color: {{pick}}; font-size: 13px; font-weight: 600">Empezar rutina</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="7">
+<div style="{{d.style}}"></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 40px; border-radius: 12px; background: #15181D"></div>
+<div style="height: 40px; border-radius: 12px; background: #15181D"></div>
+<div style="height: 40px; border-radius: 12px; background: #15181D"></div>
+</div>
+</div>
+</div>
+<span style="font-size: 13px; color: #A9B1BD">Vista previa · pantalla Hoy</span>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C6F24E","options":["#C6F24E","#5CC8FF","#FFB347","#FF8A7A"]},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sel: 0, saved: false };
+}
+renderVals() {
+var self = this;
+var accent = this.props.accent ?? '#C6F24E';
+var colors = [['Lima', '#C6F24E'], ['Celeste', '#5CC8FF'], ['Naranja', '#FFB347'], ['Coral', '#FF8A7A']];
+var sel = this.state.sel;
+var pick = colors[sel][1];
+var swatches = colors.map(function (c, i) {
+var on = i === sel;
+return {
+label: c[0],
+pressed: on ? 'true' : 'false',
+pick: function () { self.setState({ sel: i, saved: false }); },
+style: 'display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: 14px; background: #0C0E11; color: #F3F5F7; font-family: inherit; cursor: pointer; border: 1px solid ' + (on ? c[1] : '#2E343D'),
+chip: 'width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: ' + c[1],
+mark: on ? 'display: block' : 'display: none'
+};
+});
+var states = ['done', 'done', 'rest', 'today', 'rest', 'done', 'rest'];
+var dots = states.map(function (s) {
+var base = 'aspect-ratio: 1; border-radius: 50%; box-sizing: border-box; ';
+if (s === 'done') return { style: base + 'background: ' + pick };
+if (s === 'today') return { style: base + 'border: 2px solid ' + pick };
+return { style: base + 'background: #1C2026' };
+});
+return {
+accent: accent,
+pick: pick,
+swatches: swatches,
+dots: dots,
+save: function () { self.setState({ saved: true }); },
+saveNote: this.state.saved ? 'Guardado. Los socios verán el cambio la próxima vez que abran la app.' : 'Los socios verán el cambio la próxima vez que abran la app.'
+};
+}
+}
+</script>
+</body>
+</html>

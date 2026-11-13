@@ -1,0 +1,26 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-13T00:00:00Z"},
+  "title": "GYMVISUAL — Pantallas mejoradas",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "Hoy", "is_interactive": true, "radius": 28},
+    "Login.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Inicio de sesión", "is_interactive": true, "radius": 28},
+    "Rutina.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Rutina en curso", "is_interactive": true, "radius": 28},
+    "Progreso.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "Progreso", "is_interactive": true, "radius": 28},
+    "Entrenador.dc.html": {"x": 0, "y": 1360, "w": 1280, "h": 960, "title": "Entrenador · Mis socios", "expand": "fill", "is_interactive": true},
+    "Planes.dc.html": {"x": 1360, "y": 1360, "w": 1280, "h": 960, "title": "Entrenador · Planes de entrenamiento", "expand": "fill", "is_interactive": true},
+    "Ejercicios.dc.html": {"x": 2720, "y": 1360, "w": 1280, "h": 960, "title": "Entrenador · Ejercicios", "expand": "fill", "is_interactive": true},
+    "Admin.dc.html": {"x": 0, "y": 2700, "w": 1280, "h": 960, "title": "Administrador · Resumen", "expand": "fill", "is_interactive": true},
+    "Socios.dc.html": {"x": 1360, "y": 2700, "w": 1280, "h": 960, "title": "Administrador · Socios", "expand": "fill", "is_interactive": true},
+    "Marca.dc.html": {"x": 2720, "y": 2700, "w": 1280, "h": 960, "title": "Administrador · Marca de la app", "expand": "fill", "is_interactive": true}
+  },
+  "order": ["Main.dc.html", "Login.dc.html", "Rutina.dc.html", "Progreso.dc.html", "Entrenador.dc.html", "Planes.dc.html", "Ejercicios.dc.html", "Admin.dc.html", "Socios.dc.html", "Marca.dc.html"],
+  "notes": {
+    "titulo": {"x": 0, "y": -300, "text": "GYMVISUAL · App del socio (Android)", "kind": "title1", "maxW": 1800},
+    "titulo-entrenador": {"x": 0, "y": 1060, "text": "GYMVISUAL · Panel del entrenador", "kind": "title1", "maxW": 4000},
+    "titulo-admin": {"x": 0, "y": 2400, "text": "GYMVISUAL · Panel del administrador", "kind": "title1", "maxW": 4000}
+  },
+  "designSystems": []
+}
