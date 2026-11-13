@@ -1,0 +1,23 @@
+:root {
+  --bg: #0C0E11;
+  --surface: #15181D;
+  --surface-2: #1C2026;
+  --line: #262B33;
+  --text: #F3F5F7;
+  --text-2: #A9B1BD;
+  --accent: #C6F24E;
+  --on-accent: #0C0E11;
+  --warn: #FFC857;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+}
+h1, h2, h3, .num { font-family: "Space Grotesk", Inter, sans-serif; }
+.center { min-height: 100vh; display: grid; place-content: center; text-align: center; padding: 16px; }
+.brand { font-size: 40px; letter-spacing: 0.02em; margin: 0 0 8px; }
+.brand span { color: var(--accent); }
+.muted { color: var(--text-2); }

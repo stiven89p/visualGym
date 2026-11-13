@@ -1,0 +1,8 @@
+<resources>
+    <!-- Tema de la ventana (antes de que Compose dibuje). Los colores reales viven en ui/theme. -->
+    <style name="Theme.GymVisual" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gv_bg</item>
+        <item name="android:statusBarColor">@color/gv_bg</item>
+        <item name="android:navigationBarColor">@color/gv_bg</item>
+    </style>
+</resources>

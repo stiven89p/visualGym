@@ -1,0 +1,200 @@
+# GYMVISUAL — Plan de desarrollo
+
+Fecha: 13/11/2026 · Diseño de referencia: [`design/`](design/README.md)
+
+## 1. Qué vamos a construir
+
+Tres piezas que comparten un solo backend:
+
+| Pieza | Para quién | Tecnología |
+|---|---|---|
+| **API** | La app y el panel | FastAPI (Python) + PostgreSQL |
+| **App del socio** | Socios del gimnasio | Android Studio · Kotlin + Jetpack Compose |
+| **Panel web** | Entrenadores y administradores | FastAPI sirviendo HTML (Jinja2 + HTMX) |
+
+```
+          ┌───────────────────────────┐
+App Android ──JSON /api/v1──▶│                           │
+(Kotlin, Room offline)       │   FastAPI                 │──▶ PostgreSQL
+                             │   ├─ /api/v1  (JSON + JWT)│
+Navegador ──HTML /panel────▶ │   └─ /panel   (Jinja2 +   │
+(entrenador / admin)         │                HTMX, cookie)
+                             └───────────────────────────┘
+```
+
+**Por qué el panel en FastAPI con Jinja2 + HTMX:** un solo proyecto, un solo despliegue y un solo lenguaje para la parte web. HTMX da los filtros, selecciones y botones sin recargar (lo que se ve en el diseño) sin montar React. Si más adelante hace falta una SPA, la API JSON ya existe.
+
+## 2. Decisiones técnicas
+
+### Backend
+- **Python 3.12, FastAPI, Uvicorn.**
+- **SQLAlchemy 2 (async) + Alembic** para modelos y migraciones.
+- **PostgreSQL 16** (SQLite solo para tests rápidos si hace falta).
+- **Pydantic v2** para esquemas y configuración (`pydantic-settings`, variables en `.env`).
+- **Autenticación:**
+  - App: JWT de acceso (15 min) + token de refresco (30 días), guardado en el teléfono con DataStore cifrado.
+  - Panel: sesión con cookie `HttpOnly` + protección CSRF en formularios.
+  - Contraseñas con `argon2` (`passlib` o `pwdlib`).
+- **Roles:** `socio`, `entrenador`, `admin`. Dependencia `require_role(...)` en cada ruta.
+- **Archivos (logo del gimnasio):** carpeta local en desarrollo; almacenamiento S3 compatible en producción.
+- **Calidad:** `ruff` (lint + formato), `mypy`, `pytest` + `httpx` para tests de la API.
+- **Docker Compose** para levantar API + Postgres con un comando.
+
+### App Android
+- **Kotlin, Jetpack Compose, Material 3** con los colores del diseño (fondo `#0C0E11`, acento `#C6F24E`).
+- **Arquitectura MVVM:** pantallas Compose → ViewModel → Repositorio → (Room + Retrofit).
+- **Retrofit + OkHttp + kotlinx.serialization** para la API (interceptor que añade y refresca el JWT).
+- **Room** como base local: la rutina asignada y las series registradas viven en el teléfono.
+- **WorkManager** para sincronizar cuando vuelve la señal.
+- **Hilt** para inyección de dependencias. **Navigation Compose** entre pantallas.
+- **minSdk 26** (Android 8), targetSdk el actual.
+
+### Sin conexión (requisito clave del diseño)
+1. La app descarga el plan asignado y lo guarda en Room.
+2. Cada sesión y cada serie se crean en el teléfono con un **UUID generado en el cliente** y estado `pendiente`.
+3. WorkManager envía lo pendiente a `POST /api/v1/sync` en lote.
+4. El servidor hace *upsert* por UUID: reenviar lo mismo no duplica nada (idempotente).
+5. La app marca como `sincronizado` lo que el servidor confirmó.
+
+## 3. Modelo de datos
+
+Todas las tablas de negocio llevan `gym_id`, así un mismo backend puede servir a varios gimnasios (la pantalla "Marca de la app" lo sugiere). Si solo habrá un gimnasio, se deja un único registro y no cambia nada más.
+
+| Tabla | Campos principales |
+|---|---|
+| `gym` | id, nombre, logo_url, color_acento |
+| `user` | id, gym_id, rol, email (único), password_hash, nombre, entrenador_id (para socios), activo, creado_en |
+| `exercise` | id, gym_id, nombre, grupo_muscular, equipo |
+| `plan` | id, gym_id, nombre, sesiones_por_semana, creado_por |
+| `plan_exercise` | id, plan_id, exercise_id, orden, series, reps (texto: "10" o "45 s"), peso_objetivo_kg (nulo = peso corporal) |
+| `plan_assignment` | id, socio_id, plan_id, desde, hasta (nulo = vigente) |
+| `workout_session` | id (UUID del cliente), socio_id, plan_id, iniciada_en, terminada_en, recibida_en |
+| `set_log` | id (UUID del cliente), session_id, exercise_id, n_serie, peso_kg, reps, hecha_en |
+| `notice` | id, gym_id, socio_id, enviado_por, tipo ("inactividad"), creado_en |
+
+Cálculos que salen de estas tablas (no se guardan, se consultan):
+- **Adherencia** = sesiones hechas ÷ sesiones previstas por el plan en el periodo.
+- **Inactivos** = socios cuya última `workout_session` tiene más de 10 días.
+- **Mejor marca / progreso** = máximo `peso_kg` por ejercicio y semana.
+
+## 4. API (primera versión)
+
+Prefijo `/api/v1`. Documentación automática en `/docs`.
+
+| Área | Rutas | Quién |
+|---|---|---|
+| Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | todos |
+| Yo | `GET /me`, `GET /me/today` (rutina de hoy + semana), `GET /me/progress?exercise_id=` | socio |
+| Plan del socio | `GET /me/plan` (plan vigente con ejercicios, para guardar offline) | socio |
+| Sincronización | `POST /sync` (lote de sesiones y series) | socio |
+| Gimnasio | `GET /gym/branding` (nombre, logo, color) | todos |
+| Socios | `GET /members?filter=low\|noplan\|away`, `GET /members/{id}` | entrenador, admin |
+| Planes | CRUD `/plans`, `POST /plans/{id}/assign` | entrenador |
+| Ejercicios | CRUD `/exercises?group=` | entrenador |
+| Resumen | `GET /stats/overview`, `GET /stats/attendance?days=7` | admin |
+| Avisos | `POST /members/{id}/notice` | admin |
+| Marca | `PUT /gym/branding`, `POST /gym/logo` | admin |
+
+El panel web llama a los mismos servicios internos (no por HTTP), así la lógica está en un solo sitio.
+
+## 5. Estructura del repositorio
+
+```
+visualGym/
+├── PLAN.md
+├── design/                  # pantallas del canvas (referencia)
+├── backend/
+│   ├── app/
+│   │   ├── main.py          # crea la app, monta /api/v1 y /panel
+│   │   ├── core/            # config, seguridad (JWT, hashing), dependencias
+│   │   ├── db/              # sesión SQLAlchemy, base
+│   │   ├── models/          # tablas
+│   │   ├── schemas/         # Pydantic (entrada/salida)
+│   │   ├── services/        # lógica: planes, sync, estadísticas
+│   │   ├── api/v1/          # routers JSON
+│   │   └── web/             # routers del panel + templates/ + static/
+│   ├── alembic/
+│   ├── tests/
+│   ├── pyproject.toml
+│   └── Dockerfile
+├── android/                 # proyecto de Android Studio
+│   └── app/src/main/java/.../
+│       ├── data/            # Room, Retrofit, repositorios, sync
+│       ├── ui/              # theme, login, hoy, rutina, progreso
+│       └── di/              # módulos Hilt
+└── docker-compose.yml       # api + postgres
+```
+
+## 6. Fases
+
+Estimación pensando en 1–2 personas a tiempo parcial. Cada fase termina con algo que se puede probar.
+
+### Fase 0 · Base del proyecto (semana 1)
+- [x] Repositorio git, `.gitignore`, este plan.
+- [x] `docker-compose.yml` con Postgres; esqueleto FastAPI con `/health`.
+- [x] Alembic configurado; `ruff`, `mypy` y `pytest` funcionando.
+- [x] Proyecto Android vacío con Compose, tema GYMVISUAL y navegación entre 4 pantallas vacías.
+
+**Listo cuando:** `docker compose up` levanta la API y la app abre en el emulador.
+
+### Fase 1 · Usuarios y acceso (semanas 2–3)
+- [ ] Modelos `gym` y `user`, migración inicial, script de datos de ejemplo (`seed`).
+- [ ] Login, refresco y logout con JWT; `require_role`.
+- [ ] Login del panel con cookie.
+- [ ] Android: pantalla de inicio de sesión real, token guardado, cierre de sesión.
+- [ ] Tests: login correcto/incorrecto, acceso por rol.
+
+**Listo cuando:** un socio entra desde la app y un entrenador entra al panel.
+
+### Fase 2 · Ejercicios y planes (semanas 3–5)
+- [ ] Modelos `exercise`, `plan`, `plan_exercise`, `plan_assignment`.
+- [ ] API CRUD de ejercicios y planes; asignar plan a socio.
+- [ ] Panel: **Ejercicios** (filtro por grupo), **Planes** (crear, editar, quitar ejercicios), **Mis socios** (lista, filtros, asignar plan).
+- [ ] Tests de servicios de planes.
+
+**Listo cuando:** un entrenador crea un plan desde el panel y se lo asigna a un socio.
+
+### Fase 3 · Entrenar sin conexión (semanas 5–7) — la más delicada
+- [ ] Modelos `workout_session` y `set_log`; `POST /sync` idempotente.
+- [ ] `GET /me/today` y `GET /me/plan`.
+- [ ] Android: Room con el plan y las series; pantalla **Hoy**; pantalla **Rutina** con − / +, registrar serie, cronómetro de descanso, siguiente ejercicio y resumen final.
+- [ ] WorkManager: sincroniza al recuperar red; aviso "Sin conexión" en la rutina.
+- [ ] Tests: reenviar el mismo lote no duplica; series que llegan desordenadas.
+
+**Listo cuando:** se hace una rutina entera en modo avión y aparece en el servidor al volver la señal.
+
+### Fase 4 · Progreso y estadísticas (semanas 7–8)
+- [ ] Servicios de adherencia, asistencia, inactivos y mejor marca.
+- [ ] Android: pantalla **Progreso** (indicadores, gráfica por ejercicio, asistencia semanal).
+- [ ] Panel admin: **Resumen**, **Socios** (filtros por estado), **Enviar aviso**.
+- [ ] Panel entrenador: adherencia por socio.
+
+**Listo cuando:** los números del panel coinciden con lo que hicieron los socios de ejemplo.
+
+### Fase 5 · Marca del gimnasio (semana 9)
+- [ ] Panel admin: **Marca de la app** (nombre, logo, color con vista previa).
+- [ ] Android: lee `GET /gym/branding` y aplica el color y el logo.
+
+### Fase 6 · Cierre (semanas 9–10)
+- [ ] Pruebas de punta a punta con los tres roles.
+- [ ] Revisión de accesibilidad (contraste, tamaños táctiles, lectores de pantalla).
+- [ ] Despliegue de la API (Docker en un VPS o servicio como Railway/Render) con HTTPS.
+- [ ] APK firmado para instalar en teléfonos de prueba.
+- [ ] Manual corto de instalación y de uso.
+
+## 7. Riesgos
+
+| Riesgo | Cómo lo bajamos |
+|---|---|
+| Conflictos de sincronización | UUID del cliente + upsert; el servidor nunca borra lo que mandó el teléfono |
+| Fase 3 se alarga | Empezarla pronto; si aprieta el tiempo, primero online y luego offline |
+| Diferencias entre diseño y Material 3 | Tema propio en Compose desde la fase 0 con los tokens de `design/README.md` |
+| Fechas y zonas horarias | Guardar todo en UTC; convertir solo al mostrar |
+
+## 8. Preguntas abiertas
+
+1. ¿Será **un solo gimnasio** o varios con su propia marca? (El modelo ya soporta varios.)
+2. ¿Cuántas personas trabajan y para **qué fecha** hay que entregar?
+3. ¿Quién **crea las cuentas** de los socios: el admin desde el panel, o se registran solos?
+4. ¿Los **avisos** a socios inactivos son solo un registro, o deben llegar al teléfono (notificaciones push con Firebase)?
+5. ¿Dónde se va a **desplegar** (servidor de la universidad, nube gratuita…)?

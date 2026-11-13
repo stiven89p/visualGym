@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Progreso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#F3F5F7}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0C0E11; color: #F3F5F7; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: 1; min-height: 0; padding: 24px 20px 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: -0.01em">Tu progreso</h1>
+<span style="font-size: 14px; color: #A9B1BD">Últimas 8 semanas</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 16px; border-radius: 18px; background: #15181D; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #A9B1BD">Sesiones este mes</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">12<span style="font-size: 16px; font-weight: 500; color: #A9B1BD"> / 16</span></span>
+<div style="height: 4px; border-radius: 2px; background: #262B33; overflow: hidden"><div style="width: 75%; height: 4px; background: {{accent}}"></div></div>
+</div>
+<div style="padding: 16px; border-radius: 18px; background: #15181D; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #A9B1BD">Adherencia al plan</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">75<span style="font-size: 16px; font-weight: 500; color: #A9B1BD"> %</span></span>
+<div style="height: 4px; border-radius: 2px; background: #262B33; overflow: hidden"><div style="width: 75%; height: 4px; background: {{accent}}"></div></div>
+</div>
+</div>
+<div style="padding: 16px; border-radius: 20px; background: #15181D; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #0C0E11">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; color: #A9B1BD">Mejor marca</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1">{{best}}</span>
+</div>
+<span style="padding: 6px 10px; border-radius: 999px; background: {{accentSoft}}; color: {{accent}}; font-size: 13px; font-weight: 600">{{gain}}</span>
+</div>
+<svg role="img" aria-label="{{chartLabel}}" width="318" height="150" viewBox="0 0 318 150" fill="none">
+<path d="M40 20h270M40 70h270M40 120h270" stroke="#262B33" stroke-width="1"/>
+<text x="0" y="24" fill="#A9B1BD" font-size="11" font-family="Inter, sans-serif">{{yHi}}</text>
+<text x="0" y="74" fill="#A9B1BD" font-size="11" font-family="Inter, sans-serif">{{yMid}}</text>
+<text x="0" y="124" fill="#A9B1BD" font-size="11" font-family="Inter, sans-serif">{{yLo}}</text>
+<path d="{{area}}" fill="{{accent}}" fill-opacity="0.1"/>
+<path d="{{line}}" stroke="{{accent}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="{{lastX}}" cy="{{lastY}}" r="5" fill="{{accent}}" stroke="#15181D" stroke-width="2"/>
+<text x="40" y="142" fill="#A9B1BD" font-size="11" font-family="Inter, sans-serif">Sem 1</text>
+<text x="300" y="142" text-anchor="end" fill="#A9B1BD" font-size="11" font-family="Inter, sans-serif">Sem 8</text>
+</svg>
+</div>
+<div style="padding: 16px; border-radius: 20px; background: #15181D; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 17px">Asistencia por semana</h2>
+<span style="font-size: 13px; color: #A9B1BD">meta: 4 sesiones</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; height: 108px">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="4">
+<div title="{{w.tip}}" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 108px">
+<span style="font-size: 13px; font-weight: 600">{{w.n}}</span>
+<div style="{{w.bar}}"></div>
+<span style="font-size: 12px; color: #A9B1BD">{{w.label}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px 14px; background: #101317; border-top: 1px solid #262B33">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; font-size: 12px; font-weight: 500; text-decoration: none; color: #A9B1BD">
+<span style="width: 56px; height: 30px; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+</span>
+<span>Hoy</span>
+</a>
+<a href="Rutina.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; font-size: 12px; font-weight: 500; text-decoration: none; color: #A9B1BD">
+<span style="width: 56px; height: 30px; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+</span>
+<span>Rutina</span>
+</a>
+<a href="Progreso.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; font-size: 12px; font-weight: 600; text-decoration: none; color: {{accent}}">
+<span style="width: 56px; height: 30px; border-radius: 15px; background: {{accentSoft}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M4 15l5-5 4 3 7-8"/></svg>
+</span>
+<span>Progreso</span>
+</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C6F24E","options":["#C6F24E","#5CC8FF","#FFB347","#FF8A7A"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sel: 0 };
+}
+renderVals() {
+var self = this;
+var accent = this.props.accent ?? '#C6F24E';
+var series = [
+{ tab: 'Banca', name: 'Press de banca', v: [30, 32.5, 32.5, 35, 35, 37.5, 40, 40] },
+{ tab: 'Remo', name: 'Remo con barra', v: [25, 25, 27.5, 30, 30, 32.5, 35, 35] },
+{ tab: 'Militar', name: 'Press militar', v: [12, 12, 14, 14, 16, 16, 18, 20] }
+];
+var sel = this.state.sel;
+var s = series[sel];
+var num = function (x) { return String(Math.round(x * 10) / 10).replace('.', ','); };
+var lo = Math.min.apply(null, s.v), hi = Math.max.apply(null, s.v);
+if (hi === lo) hi = lo + 1;
+var pts = s.v.map(function (x, j) {
+return [40 + j * (260 / 7), 120 - (x - lo) / (hi - lo) * 100];
+});
+var line = pts.map(function (p, j) { return (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+var area = line + ' L300 120 L40 120 Z';
+var last = pts[pts.length - 1];
+var tabs = series.map(function (x, j) {
+var on = j === sel;
+return {
+label: x.tab,
+pressed: on ? 'true' : 'false',
+pick: function () { self.setState({ sel: j }); },
+style: 'height: 44px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' + (on ? 'background: #262B33; color: #F3F5F7' : 'background: transparent; color: #A9B1BD')
+};
+});
+var counts = [3, 4, 2, 4];
+var weeks = counts.map(function (n, i) {
+return {
+n: n,
+label: 'Sem ' + (i + 5),
+tip: 'Semana ' + (i + 5) + ': ' + n + ' de 4 sesiones',
+bar: 'width: 28px; border-radius: 6px 6px 2px 2px; height: ' + (n * 16) + 'px; background: ' + (n >= 4 ? accent : '#4A515C')
+};
+});
+return {
+accent: accent,
+accentSoft: accent + '24',
+tabs: tabs,
+best: num(hi) + ' kg',
+gain: '+' + num(s.v[s.v.length - 1] - s.v[0]) + ' kg',
+chartLabel: s.name + ': de ' + num(s.v[0]) + ' kg en la semana 1 a ' + num(s.v[s.v.length - 1]) + ' kg en la semana 8',
+yHi: num(hi), yMid: num((hi + lo) / 2), yLo: num(lo),
+line: line, area: area,
+lastX: last[0].toFixed(1), lastY: last[1].toFixed(1),
+weeks: weeks
+};
+}
+}
+</script>
+</body>
+</html>

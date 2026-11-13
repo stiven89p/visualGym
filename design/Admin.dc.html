@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel del administrador · Resumen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#F3F5F7}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; background: #0C0E11; color: #F3F5F7; font-family: Inter, system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: stretch">
+<nav aria-label="Panel" style="flex: 1 1 220px; box-sizing: border-box; padding: 24px 16px; background: #101317; border-right: 1px solid #262B33; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<div style="width: 36px; height: 36px; border-radius: 10px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0C0E11" stroke-width="2.2" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px">Gimnasio Universitario</span>
+<span style="font-size: 12px; color: #A9B1BD">Administración</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="Admin.dc.html" aria-current="page" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; background: #1C2026; font-size: 14px; font-weight: 600; text-decoration: none; color: {{accent}}">Resumen</a>
+<a href="Socios.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; color: #C3C9D2">Socios</a>
+<a href="Entrenador.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; color: #C3C9D2">Entrenadores</a>
+<a href="Marca.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; color: #C3C9D2">Marca de la app</a>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Resumen del gimnasio</h1>
+<span style="font-size: 14px; color: #A9B1BD">Jueves 12 de noviembre · últimos 7 días</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px">
+<div style="padding: 20px; border-radius: 18px; background: #15181D; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #A9B1BD">Socios activos</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">132<span style="font-size: 16px; font-weight: 500; color: #A9B1BD"> / 150</span></span>
+<div style="height: 4px; border-radius: 2px; background: #262B33; overflow: hidden"><div style="width: 88%; height: 4px; background: {{accent}}"></div></div>
+<span style="font-size: 13px; color: #A9B1BD">88 % de los inscritos</span>
+</div>
+<div style="padding: 20px; border-radius: 18px; background: #15181D; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #A9B1BD">Asistencia hoy</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">58</span>
+<div style="height: 4px; border-radius: 2px; background: #262B33; overflow: hidden"><div style="width: 44%; height: 4px; background: {{accent}}"></div></div>
+<span style="font-size: 13px; color: #A9B1BD">socios han entrenado</span>
+</div>
+<div style="padding: 20px; border-radius: 18px; background: #15181D; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #A9B1BD">Adherencia a rutinas</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; line-height: 1">71<span style="font-size: 16px; font-weight: 500; color: #A9B1BD"> %</span></span>
+<div style="height: 4px; border-radius: 2px; background: #262B33; overflow: hidden"><div style="width: 71%; height: 4px; background: {{accent}}"></div></div>
+<span style="font-size: 13px; color: #A9B1BD">sesiones hechas de las asignadas</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<section aria-label="Asistencia por día" style="flex: 1.3 1 420px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 20px; background: #15181D; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px">Asistencia por día</h2>
+<span style="font-size: 13px; color: #A9B1BD">socios por día · pico el lunes</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; align-items: end; height: 240px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div title="{{d.tip}}" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; height: 240px">
+<span style="font-size: 13px; font-weight: 600">{{d.n}}</span>
+<div style="{{d.bar}}"></div>
+<span style="{{d.labelStyle}}">{{d.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<section aria-label="Socios sin asistir" style="flex: 1 1 360px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 20px; background: #15181D; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px">Socios sin asistir</h2>
+<span style="font-size: 13px; color: #A9B1BD">Más de 10 días sin registrar una sesión</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{inactive}}" as="m" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: #1C2026">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">{{m.name}}</span>
+<span style="font-size: 12px; color: #A9B1BD">{{m.days}} días · con {{m.coach}}</span>
+</div>
+<button type="button" aria-pressed="{{m.pressed}}" onClick="{{m.toggle}}" style="{{m.btnStyle}}">{{m.btnLabel}}</button>
+</div>
+</sc-for>
+</div>
+<a href="Socios.dc.html" style="align-self: flex-start; display: flex; align-items: center; height: 44px; font-size: 14px; font-weight: 500">Ver todos los socios</a>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C6F24E","options":["#C6F24E","#5CC8FF","#FFB347","#FF8A7A"]},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sent: {} };
+}
+renderVals() {
+var self = this;
+var accent = this.props.accent ?? '#C6F24E';
+var data = [['Vie', 61], ['Sáb', 44], ['Dom', 18], ['Lun', 72], ['Mar', 66], ['Mié', 63], ['Hoy', 58]];
+var days = data.map(function (d, i) {
+var today = i === data.length - 1;
+return {
+label: d[0], n: d[1],
+tip: d[0] + ': ' + d[1] + ' socios',
+bar: 'width: 100%; max-width: 40px; border-radius: 8px 8px 3px 3px; height: ' + Math.round(d[1] * 2.4) + 'px; background: ' + (today ? accent : '#4A515C'),
+labelStyle: 'font-size: 12px; ' + (today ? 'font-weight: 600; color: #F3F5F7' : 'color: #A9B1BD')
+};
+});
+var sent = this.state.sent;
+var people = [['Sofía Herrera', 'Carlos', 21], ['Daniel Vargas', 'Paola', 17], ['Mariana Díaz', 'Carlos', 14], ['Felipe Moreno', 'Paola', 12]];
+var btn = 'flex: none; height: 40px; padding: 0 14px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; ';
+var inactive = people.map(function (p) {
+var on = !!sent[p[0]];
+return {
+name: p[0], coach: p[1], days: p[2],
+pressed: on ? 'true' : 'false',
+btnLabel: on ? 'Aviso enviado' : 'Enviar aviso',
+btnStyle: btn + (on ? 'border: 1px solid #3A414B; background: transparent; color: #A9B1BD' : 'border: 0; background: ' + accent + '; color: #0C0E11'),
+toggle: function () {
+var next = Object.assign({}, self.state.sent);
+if (next[p[0]]) delete next[p[0]]; else next[p[0]] = true;
+self.setState({ sent: next });
+}
+};
+});
+return { accent: accent, days: days, inactive: inactive };
+}
+}
+</script>
+</body>
+</html>
