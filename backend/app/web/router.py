@@ -1,22 +1,19 @@
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 
 from app.core.deps import Db
 from app.models.user import User
 from app.services import auth
-from app.web import session
+from app.web import session, training
+from app.web.render import WEB_DIR, templates
 from app.web.session import PanelUser
 
-WEB_DIR = Path(__file__).parent
-templates = Jinja2Templates(directory=WEB_DIR / "templates")
+__all__ = ["WEB_DIR", "panel_router"]
 
 panel_router = APIRouter(include_in_schema=False)
-
-ROLE_LABELS = {"entrenador": "Entrenador", "admin": "Administrador"}
+panel_router.include_router(training.router)
 
 
 def _login_page(request: Request, *, error: str | None = None, email: str = "") -> HTMLResponse:
@@ -71,19 +68,6 @@ async def logout(request: Request, csrf_token: Annotated[str, Form()]) -> Respon
     return response
 
 
-@panel_router.get("/", response_class=HTMLResponse)
-async def index(request: Request, user: PanelUser) -> Response:
-    token = session.csrf_token(request)
-    response = templates.TemplateResponse(
-        request,
-        "index.html",
-        {
-            "title": "Inicio",
-            "user": user,
-            "gym": user.gym,
-            "role_label": ROLE_LABELS[user.rol.value],
-            "csrf_token": token,
-        },
-    )
-    session.set_csrf_cookie(response, token)
-    return response
+@panel_router.get("/")
+async def index(user: PanelUser) -> Response:
+    return RedirectResponse("/panel/socios", status.HTTP_303_SEE_OTHER)

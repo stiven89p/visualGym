@@ -27,7 +27,7 @@ async def test_trainer_logs_in_and_sees_gym_code(
     await make_user(db, gym, Role.ENTRENADOR, "entrenador.demo@example.com")
     assert await panel_login(client, "entrenador.demo@example.com") == 303
 
-    r = await client.get("/panel/")
+    r = await client.get("/panel/socios")
     assert r.status_code == 200
     assert "DEMO01" in r.text
     assert "Gimnasio Demo" in r.text

@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% block page %}
+<header class="page-head">
+  <div>
+    <h1>Mis socios</h1>
+    <p class="muted">Elige un socio para ver y asignar su plan de entrenamiento.</p>
+  </div>
+  <form class="field" method="get" action="/panel/socios" role="search">
+    <label for="buscar">Buscar socio</label>
+    <input id="buscar" type="search" name="q" value="{{ q }}" placeholder="Nombre o correo">
+    {% if filtro %}<input type="hidden" name="filtro" value="{{ filtro }}">{% endif %}
+  </form>
+</header>
+
+<div class="chips" role="group" aria-label="Filtrar socios">
+  {% for key, label in [("", "Todos"), ("noplan", "Sin plan")] %}
+  <a class="chip" href="/panel/socios{% if key %}?filtro={{ key }}{% endif %}"
+     {% if filtro == key %}aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
+  {% endfor %}
+</div>
+
+{% if not members %}
+<p class="empty">
+  {% if q or filtro %}
+    Ningún socio coincide con ese filtro.
+  {% else %}
+    Todavía no hay socios. Comparte el código <strong class="num">{{ gym.codigo }}</strong> para que se inscriban desde la app.
+  {% endif %}
+</p>
+{% else %}
+<div class="split">
+  <section class="list" aria-label="Socios">
+    <div class="list-head member-cols"><span>Socio</span><span>Plan actual</span></div>
+    {% for m in members %}
+    <a class="row member-cols" {% if selected and m.user.id == selected.user.id %}aria-current="true"{% endif %}
+       href="/panel/socios?sel={{ m.user.id }}{% if filtro %}&filtro={{ filtro }}{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}">
+      <span class="stack">
+        <strong>{{ m.user.nombre }}</strong>
+        <small>{{ m.user.email }}</small>
+      </span>
+      <span class="{{ 'plan-name' if m.plan else 'warn' }}">{{ m.plan.nombre if m.plan else "Sin plan" }}</span>
+    </a>
+    {% endfor %}
+  </section>
+
+  {% if selected %}
+  {% set first = selected.user.nombre.split(" ")[0] %}
+  <section class="panel" aria-label="Plan del socio">
+    <div class="stack">
+      <span class="eyebrow">Plan de {{ first }}</span>
+      <h2>{{ selected.plan.nombre if selected.plan else "Sin plan asignado" }}</h2>
+      <p class="muted">
+        {% if selected.plan %}
+          {{ plural(selected.plan.sesiones_por_semana, "sesión por semana", "sesiones por semana") }} · {{ plural(selected.plan.ejercicios | length, "ejercicio", "ejercicios") }}
+        {% else %}
+          Elige un plan de tu biblioteca o crea uno nuevo.
+        {% endif %}
+      </p>
+    </div>
+
+    {% if selected.plan %}
+      {% if selected.plan.ejercicios %}
+      <table class="table">
+        <thead><tr><th>Ejercicio</th><th class="r">Series</th><th class="r">Reps</th><th class="r">Peso</th></tr></thead>
+        <tbody>
+          {% for r in selected.plan.ejercicios %}
+          <tr>
+            <td><strong>{{ r.exercise.nombre }}</strong></td>
+            <td class="r num">{{ r.series }}</td>
+            <td class="r num">{{ r.reps }}</td>
+            <td class="r dim">{{ r.peso_objetivo_kg | peso }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">Este plan todavía no tiene ejercicios.</p>
+      {% endif %}
+    {% else %}
+      <p class="empty">{{ first }} todavía no tiene plan. Cuando le asignes uno, lo verá en su app la próxima vez que la abra.</p>
+    {% endif %}
+
+    {% if plans %}
+    <form class="inline-form" method="post" action="/panel/socios/{{ selected.user.id }}/plan">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field grow">
+        <label for="plan">{{ "Cambiar plan" if selected.plan else "Asignar plan" }}</label>
+        <select id="plan" name="plan_id">
+          {% if selected.plan %}<option value="">Sin plan</option>{% endif %}
+          {% for p in plans %}
+          <option value="{{ p.id }}" {% if selected.plan and p.id == selected.plan.id %}selected{% endif %}>{{ p.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">{{ "Guardar" if selected.plan else "Asignar plan" }}</button>
+      {% if selected.plan %}<a class="btn ghost" href="/panel/planes?sel={{ selected.plan.id }}">Editar plan</a>{% endif %}
+    </form>
+    {% else %}
+    <a class="btn" href="/panel/planes">Crear el primer plan</a>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
