@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,8 @@ from app.schemas.workouts import (
     MyPlan,
     MyPlanExercise,
     Rejected,
+    SessionIn,
+    SetIn,
     SyncIn,
     SyncOut,
     TodayOut,
@@ -152,13 +155,15 @@ async def sync(db: AsyncSession, socio: User, batch: SyncIn) -> SyncOut:
     sesión, siempre que la sesión ya esté en el servidor o venga en el mismo lote.
     """
     rejected: list[Rejected] = []
+    sesiones = _validate(batch.sesiones, SessionIn, rejected)
+    series = _validate(batch.series, SetIn, rejected)
 
     # 1. Sesiones.
-    session_ids = [s.id for s in batch.sesiones]
+    session_ids = [s.id for s in sesiones]
     owners = await _owners(db, WorkoutSession.id, WorkoutSession.socio_id, session_ids)
-    valid_plans = await _plans_of_gym(db, socio.gym_id, [s.plan_id for s in batch.sesiones])
+    valid_plans = await _plans_of_gym(db, socio.gym_id, [s.plan_id for s in sesiones])
     session_rows: dict[uuid.UUID, dict[str, Any]] = {}
-    for s in batch.sesiones:
+    for s in sesiones:
         if owners.get(s.id, socio.id) != socio.id:
             rejected.append(Rejected(id=s.id, motivo=SESSION_TAKEN))
             continue
@@ -178,7 +183,7 @@ async def sync(db: AsyncSession, socio: User, batch: SyncIn) -> SyncOut:
         await db.scalars(
             select(WorkoutSession.id).where(
                 WorkoutSession.socio_id == socio.id,
-                WorkoutSession.id.in_({s.session_id for s in batch.series}),
+                WorkoutSession.id.in_({s.session_id for s in series}),
             )
         )
     )
@@ -186,13 +191,13 @@ async def sync(db: AsyncSession, socio: User, batch: SyncIn) -> SyncOut:
         await db.scalars(
             select(Exercise.id).where(
                 Exercise.gym_id == socio.gym_id,
-                Exercise.id.in_({s.exercise_id for s in batch.series}),
+                Exercise.id.in_({s.exercise_id for s in series}),
             )
         )
     )
-    set_owners = await _set_owners(db, [s.id for s in batch.series])
+    set_owners = await _set_owners(db, [s.id for s in series])
     set_rows: dict[uuid.UUID, dict[str, Any]] = {}
-    for x in batch.series:
+    for x in series:
         if x.session_id not in my_sessions:
             rejected.append(Rejected(id=x.id, motivo=NO_SESSION))
         elif set_owners.get(x.id, x.session_id) != x.session_id:
@@ -206,6 +211,24 @@ async def sync(db: AsyncSession, socio: User, batch: SyncIn) -> SyncOut:
 
     await db.commit()
     return SyncOut(sesiones=list(session_rows), series=list(set_rows), rechazadas=rejected)
+
+
+def _validate[M: BaseModel](
+    items: list[dict[str, Any]], model: type[M], rejected: list[Rejected]
+) -> list[M]:
+    """Valida cada elemento. Los inválidos con id legible van a `rejected`; sin id, se ignoran."""
+    valid: list[M] = []
+    for item in items:
+        try:
+            valid.append(model.model_validate(item))
+        except ValidationError as e:
+            try:
+                item_id = uuid.UUID(str(item.get("id")))
+            except ValueError:
+                continue
+            fields = sorted({str(err["loc"][0]) for err in e.errors() if err["loc"]})
+            rejected.append(Rejected(id=item_id, motivo=f"Datos no válidos: {', '.join(fields)}"))
+    return valid
 
 
 async def _owners(

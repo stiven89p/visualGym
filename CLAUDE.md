@@ -7,7 +7,7 @@ App Android para socios + panel web para entrenadores/admins + API común. Plan 
   - `/api/v1` = JSON + JWT (app). `/panel` = HTML Jinja2 + HTMX con cookie (entrenadores/admins).
   - Roles: `socio`, `entrenador`, `admin`; cada ruta usa `require_role(...)`.
 - `android/` — Kotlin, Jetpack Compose, Material 3, MVVM, Retrofit, Room, Hilt. minSdk 26.
-- `docker-compose.yml` — API (:8000) + Postgres (:5432).
+- `docker-compose.yml` — API (:8000) + Postgres (:5433 desde Windows; dentro de Docker es `db:5432`).
 
 ## Comandos (Windows)
 Levantar todo: `docker compose up -d --build`. Datos de ejemplo: `docker compose exec api python -m app.seed` (contraseña `demo1234`, códigos `DEMO01` y `TITAN2`).

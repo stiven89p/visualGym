@@ -4,8 +4,14 @@
       {
         "matcher": "Edit|Write|NotebookEdit",
         "hooks": [
-          { "type": "command", "command": "py .claude/hooks/block_generated.py" },
-          { "type": "command", "command": "py .claude/hooks/protect_migrations.py" }
+          {
+            "type": "command",
+            "command": "py .claude/hooks/block_generated.py"
+          },
+          {
+            "type": "command",
+            "command": "py .claude/hooks/protect_migrations.py"
+          }
         ]
       }
     ],
@@ -13,9 +19,15 @@
       {
         "matcher": "Edit|Write",
         "hooks": [
-          { "type": "command", "command": "py .claude/hooks/format_py.py" }
+          {
+            "type": "command",
+            "command": "py .claude/hooks/format_py.py"
+          }
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "superpowers@synced": true
   }
 }

@@ -122,7 +122,15 @@ private fun MainNavHost(me: Me, onLogout: () -> Unit) {
                 )
             }
             composable<RoutineRoute> {
-                RoutineScreen(onClose = { navController.popBackStack() })
+                RoutineScreen(
+                    onClose = { navController.popBackStack() },
+                    onSeeProgress = {
+                        navController.navigate(ProgressRoute) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    },
+                )
             }
             composable<ProgressRoute> { ProgressScreen() }
         }

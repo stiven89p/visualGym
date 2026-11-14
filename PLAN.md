@@ -166,13 +166,20 @@ Notas de lo construido:
 - No se puede borrar un plan que tenga socios, ni un ejercicio que esté en algún plan.
 
 ### Fase 3 · Entrenar sin conexión (semanas 5–7) — la más delicada
-- [ ] Modelos `workout_session` y `set_log`; `POST /sync` idempotente.
-- [ ] `GET /me/today` y `GET /me/plan`.
-- [ ] Android: Room con el plan y las series; pantalla **Hoy**; pantalla **Rutina** con − / +, registrar serie, cronómetro de descanso, siguiente ejercicio y resumen final.
-- [ ] WorkManager: sincroniza al recuperar red; aviso "Sin conexión" en la rutina.
-- [ ] Tests: reenviar el mismo lote no duplica; series que llegan desordenadas.
+- [x] Modelos `workout_session` y `set_log`; `POST /sync` idempotente.
+- [x] `GET /me/today` y `GET /me/plan`.
+- [x] Android: Room con el plan y las series; pantalla **Hoy**; pantalla **Rutina** con − / +, registrar serie, cronómetro de descanso, siguiente ejercicio y resumen final.
+- [x] WorkManager: sincroniza al recuperar red; aviso "Sin conexión" en la rutina.
+- [x] Tests: reenviar el mismo lote no duplica; series que llegan desordenadas.
 
 **Listo cuando:** se hace una rutina entera en modo avión y aparece en el servidor al volver la señal.
+
+Notas de lo construido:
+- `POST /sync` valida cada sesión y serie por separado: una inválida vuelve en `rechazadas` sin tumbar el lote.
+- Borrar un ejercicio lo archiva (nunca se borra): así no se pierden series hechas sin conexión.
+- En el emulador, WorkManager no envía solo al volver la señal porque su red no tiene salida a internet; en un teléfono real sí. Para probar: `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler com.gymvisual.app <id>`.
+- Pendiente: la semana de «Hoy» solo cuenta lo entrenado en este teléfono (falta combinarla con `GET /me/today`).
+
 
 ### Fase 4 · Progreso y estadísticas (semanas 7–8)
 - [ ] Servicios de adherencia, asistencia, inactivos y mejor marca.

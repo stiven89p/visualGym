@@ -30,4 +30,10 @@ interface AuthApi {
 interface GymApi {
     @GET("me")
     suspend fun me(): Me
+
+    @GET("me/plan")
+    suspend fun myPlan(): MyPlanOut
+
+    @POST("sync")
+    suspend fun sync(@Body body: SyncRequest): SyncResponse
 }

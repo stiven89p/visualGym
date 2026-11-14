@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     app_name: str = "GYMVISUAL"
     environment: Literal["development", "test", "production"] = "development"
-    database_url: str = "postgresql+asyncpg://gymvisual:gymvisual@localhost:5432/gymvisual"
+    database_url: str = "postgresql+asyncpg://gymvisual:gymvisual@localhost:5433/gymvisual"
     secret_key: str = DEV_SECRET
 
     @property

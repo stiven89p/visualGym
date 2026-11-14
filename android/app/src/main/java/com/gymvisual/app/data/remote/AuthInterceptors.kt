@@ -44,6 +44,10 @@ class TokenAuthenticator @Inject constructor(
             val current = store.tokensBlocking() ?: return null
             val sent = response.request.header(HEADER)?.removePrefix(PREFIX)
 
+            // Si ahora hay otro usuario con la sesión iniciada, esta petición no se repite:
+            // sus datos irían a la cuenta equivocada.
+            if (sent != null && jwtSubject(sent) != jwtSubject(current.accessToken)) return null
+
             // Otra petición pudo refrescar mientras esta esperaba: se usa el token nuevo.
             val access = if (sent != null && sent != current.accessToken) {
                 current.accessToken

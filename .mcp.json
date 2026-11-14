@@ -11,7 +11,7 @@
         "npx",
         "-y",
         "@modelcontextprotocol/server-postgres",
-        "postgresql://gymvisual:gymvisual@localhost:5432/gymvisual"
+        "postgresql://gymvisual:gymvisual@localhost:5433/gymvisual"
       ]
     }
   }
