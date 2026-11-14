@@ -3,6 +3,7 @@ package com.gymvisual.app.ui.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gymvisual.app.data.NetworkMonitor
+import com.gymvisual.app.data.ProgressRepository
 import com.gymvisual.app.data.RefreshResult
 import com.gymvisual.app.data.TrainingRepository
 import com.gymvisual.app.data.local.db.PlanWithExercises
@@ -42,6 +43,7 @@ data class TodayUi(
 @HiltViewModel
 class TodayViewModel @Inject constructor(
     private val training: TrainingRepository,
+    private val progress: ProgressRepository,
     network: NetworkMonitor,
 ) : ViewModel() {
 
@@ -52,8 +54,15 @@ class TodayViewModel @Inject constructor(
     private val refreshing = MutableStateFlow(false)
     private val refreshFailed = MutableStateFlow(false)
     private val planLoaded = MutableStateFlow(false)
+    /** Días con sesión esta semana según el servidor (lo hecho desde cualquier teléfono). */
+    private val serverDays = MutableStateFlow<Set<LocalDate>>(emptySet())
 
-    private val week = training.sessionStartsSince(monday.atStartOfDay(zone).toInstant().toEpochMilli())
+    private val week = combine(
+        training.sessionStartsSince(monday.atStartOfDay(zone).toInstant().toEpochMilli()),
+        serverDays,
+    ) { starts, server ->
+        starts.map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.toSet() + server
+    }
 
     val state: StateFlow<TodayUi> = combine(
         combine(training.plan, planLoaded, refreshing, refreshFailed) { plan, loaded, busy, failed ->
@@ -63,8 +72,7 @@ class TodayViewModel @Inject constructor(
         training.activeSession,
         training.pendingCount,
         network.isOnline,
-    ) { planPart, starts, active, pending, online ->
-        val trainedDays = starts.map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.toSet()
+    ) { planPart, trainedDays, active, pending, online ->
         TodayUi(
             dateText = DATE.format(today).replaceFirstChar { it.titlecase(ES) },
             plan = planPart.plan,
@@ -103,6 +111,7 @@ class TodayViewModel @Inject constructor(
         viewModelScope.launch {
             refreshing.value = true
             val result = training.refreshPlan()
+            progress.trainedDaysThisWeek()?.let { days -> serverDays.value = days }
             refreshFailed.value = result != RefreshResult.OK
             planLoaded.value = true
             refreshing.value = false

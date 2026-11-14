@@ -182,12 +182,20 @@ Notas de lo construido:
 
 
 ### Fase 4 · Progreso y estadísticas (semanas 7–8)
-- [ ] Servicios de adherencia, asistencia, inactivos y mejor marca.
-- [ ] Android: pantalla **Progreso** (indicadores, gráfica por ejercicio, asistencia semanal).
-- [ ] Panel admin: **Resumen**, **Socios** (filtros por estado), **Enviar aviso**.
-- [ ] Panel entrenador: adherencia por socio.
+- [x] Servicios de adherencia, asistencia, inactivos y mejor marca.
+- [x] Android: pantalla **Progreso** (indicadores, gráfica por ejercicio, asistencia semanal).
+- [x] Panel admin: **Resumen**, **Socios** (filtros por estado), **Enviar aviso**.
+- [x] Panel entrenador: adherencia por socio.
 
 **Listo cuando:** los números del panel coinciden con lo que hicieron los socios de ejemplo.
+
+Notas de lo construido:
+- Adherencia = días entrenados en las últimas 4 semanas ÷ sesiones previstas (desde la asignación si es más reciente, mínimo una semana), con tope de 100 %. Varias sesiones el mismo día cuentan como un día.
+- Estados: «Sin plan», «Sin asistir» (más de 10 días sin entrenar, o sin estrenarse desde la inscripción) y «Activo».
+- Los días se cuentan en la zona del gimnasio (`GV_TIMEZONE`, por defecto `America/Bogota`); en la app, en la del teléfono.
+- Los avisos solo quedan registrados (no llegan al teléfono): el botón pasa a «Aviso enviado» durante 7 días.
+- Pendiente: la columna «Entrenador» sale vacía porque aún no se asignan socios a entrenadores; «Agregar socio» no existe (los socios se inscriben con el código).
+
 
 ### Fase 5 · Marca del gimnasio (semana 9)
 - [ ] Panel admin: **Marca de la app** (nombre, logo, color con vista previa).
