@@ -280,6 +280,34 @@ input::placeholder { color: #7C8592; }
 }
 .add-bar span { margin-right: auto; font-size: 14px; }
 
+/* --- Estadísticas --------------------------------------------------------- */
+.member-cols { grid-template-columns: 1.5fr 1fr 0.9fr; }
+.adh { display: flex; flex-direction: column; gap: 6px; font-family: "Space Grotesk", sans-serif; font-weight: 600; }
+.meter { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; max-width: 140px; }
+.meter > span { display: block; height: 4px; background: var(--accent); }
+.meter > span.low { background: #FFB347; }
+.tags.left { justify-content: flex-start; max-width: none; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kpi { padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.big { font-size: 36px; font-weight: 700; line-height: 1.1; }
+.big .muted { font-size: 18px; font-weight: 500; }
+.strong { font-weight: 600; color: var(--text); }
+.bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 10px; min-height: 210px; }
+.bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
+.bar { display: block; width: 100%; max-width: 40px; border-radius: 8px 8px 3px 3px; background: #4A515C; }
+.bar.on { background: var(--accent); }
+.gap { gap: 10px; }
+.away-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+.away-row small { color: var(--text-2); }
+.table.members td { vertical-align: middle; }
+a.plain { text-decoration: none; color: var(--text); }
+a.plain small { color: var(--text-2); }
+.state { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); }
+.state-active { color: var(--accent); }
+.state-away { color: #FFB347; }
+.state-noplan { color: var(--text-2); }
+span.btn[aria-disabled] { cursor: default; color: var(--text-2); }
+
 /* --- Pantallas estrechas -------------------------------------------------- */
 @media (max-width: 860px) {
   .shell { flex-direction: column; }

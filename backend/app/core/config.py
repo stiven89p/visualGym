@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     database_url: str = "postgresql+asyncpg://gymvisual:gymvisual@localhost:5433/gymvisual"
     secret_key: str = DEV_SECRET
+    # Zona horaria del gimnasio: con ella el panel decide qué es «hoy» y cada día de la semana.
+    timezone: str = "America/Bogota"
 
     @property
     def is_production(self) -> bool:

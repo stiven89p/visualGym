@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, Form, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.core.deps import Db
-from app.models.user import User
+from app.models.user import Role, User
 from app.services import auth
-from app.web import session, training
+from app.web import session, stats, training
 from app.web.render import WEB_DIR, templates
 from app.web.session import PanelUser
 
@@ -14,6 +14,7 @@ __all__ = ["WEB_DIR", "panel_router"]
 
 panel_router = APIRouter(include_in_schema=False)
 panel_router.include_router(training.router)
+panel_router.include_router(stats.router)
 
 
 def _login_page(request: Request, *, error: str | None = None, email: str = "") -> HTMLResponse:
@@ -70,4 +71,5 @@ async def logout(request: Request, csrf_token: Annotated[str, Form()]) -> Respon
 
 @panel_router.get("/")
 async def index(user: PanelUser) -> Response:
-    return RedirectResponse("/panel/socios", status.HTTP_303_SEE_OTHER)
+    home = "/panel/resumen" if user.rol == Role.ADMIN else "/panel/socios"
+    return RedirectResponse(home, status.HTTP_303_SEE_OTHER)

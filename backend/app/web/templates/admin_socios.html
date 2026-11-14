@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+{% block page %}
+<header class="page-head">
+  <div>
+    <h1>Socios</h1>
+    <p class="muted">{{ total }} inscritos · {{ counts["active"] }} activos</p>
+  </div>
+  <form class="field" method="get" action="/panel/admin/socios" role="search">
+    <label for="buscar-socio">Buscar socio</label>
+    <input id="buscar-socio" type="search" name="q" value="{{ q }}" placeholder="Nombre o correo">
+    {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+  </form>
+</header>
+
+<div class="chips" role="group" aria-label="Filtrar por estado">
+  {% for key, label in states.items() %}
+  <a class="chip" href="/panel/admin/socios{% if key %}?estado={{ key }}{% endif %}"
+     {% if estado == key %}aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
+  {% endfor %}
+</div>
+
+{% if not rows %}
+<p class="empty">{% if q or estado %}Ningún socio coincide con ese filtro.{% else %}Todavía no hay socios. Comparte el código <strong class="num">{{ gym.codigo }}</strong> para que se inscriban desde la app.{% endif %}</p>
+{% else %}
+<table class="table members">
+  <thead>
+    <tr><th>Socio</th><th>Entrenador</th><th>Plan</th><th>Adherencia</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>
+        <a class="stack plain" href="/panel/socios?sel={{ r.user.id }}">
+          <strong>{{ r.user.nombre }}</strong>
+          <small>{{ r.user.email }} · Última sesión: {{ ultima(r.last_session) }}</small>
+        </a>
+      </td>
+      <td class="dim">{{ r.coach or "—" }}</td>
+      <td class="{{ 'dim' if r.plan else 'warn' }}">{{ r.plan.nombre if r.plan else "Sin plan" }}</td>
+      <td>
+        {% if r.adherence is not none %}
+        <span class="adh"><span class="num">{{ r.adherence }} %</span><span class="meter"><span class="{{ 'low' if r.adherence < 70 }}" style="width: {{ r.adherence }}%"></span></span></span>
+        {% else %}<span class="muted">—</span>{% endif %}
+      </td>
+      <td><span class="state state-{{ r.status }}">{{ states[r.status] | replace("Activos", "Activo") }}</span></td>
+      <td class="r">
+        {% if r.status == "away" %}
+        <form method="post" action="/panel/socios/{{ r.user.id }}/aviso">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="volver" value="socios">
+          <button class="btn ghost small" type="submit">Enviar aviso</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

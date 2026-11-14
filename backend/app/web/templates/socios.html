@@ -13,7 +13,7 @@
 </header>
 
 <div class="chips" role="group" aria-label="Filtrar socios">
-  {% for key, label in [("", "Todos"), ("noplan", "Sin plan")] %}
+  {% for key, label in [("", "Todos"), ("low", "Adherencia baja"), ("noplan", "Sin plan")] %}
   <a class="chip" href="/panel/socios{% if key %}?filtro={{ key }}{% endif %}"
      {% if filtro == key %}aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
   {% endfor %}
@@ -30,15 +30,18 @@
 {% else %}
 <div class="split">
   <section class="list" aria-label="Socios">
-    <div class="list-head member-cols"><span>Socio</span><span>Plan actual</span></div>
+    <div class="list-head member-cols"><span>Socio</span><span>Plan actual</span><span>Adherencia</span></div>
     {% for m in members %}
     <a class="row member-cols" {% if selected and m.user.id == selected.user.id %}aria-current="true"{% endif %}
        href="/panel/socios?sel={{ m.user.id }}{% if filtro %}&filtro={{ filtro }}{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}">
       <span class="stack">
         <strong>{{ m.user.nombre }}</strong>
-        <small>{{ m.user.email }}</small>
+        <small>{{ m.user.email }} · Última sesión: {{ ultima(m.last_session) }}</small>
       </span>
       <span class="{{ 'plan-name' if m.plan else 'warn' }}">{{ m.plan.nombre if m.plan else "Sin plan" }}</span>
+      {% if m.adherence is not none %}
+      <span class="adh"><span class="num">{{ m.adherence }} %</span><span class="meter"><span class="{{ 'low' if m.adherence < 70 }}" style="width: {{ m.adherence }}%"></span></span></span>
+      {% else %}<span class="muted">—</span>{% endif %}
     </a>
     {% endfor %}
   </section>
@@ -49,6 +52,10 @@
     <div class="stack">
       <span class="eyebrow">Plan de {{ first }}</span>
       <h2>{{ selected.plan.nombre if selected.plan else "Sin plan asignado" }}</h2>
+      <div class="tags left">
+        <span class="tag">Última sesión: {{ ultima(selected.last_session) }}</span>
+        <span class="tag">Adherencia: {{ (selected.adherence | string + " %") if selected.adherence is not none else "sin datos" }}</span>
+      </div>
       <p class="muted">
         {% if selected.plan %}
           {{ plural(selected.plan.sesiones_por_semana, "sesión por semana", "sesiones por semana") }} · {{ plural(selected.plan.ejercicios | length, "ejercicio", "ejercicios") }}
