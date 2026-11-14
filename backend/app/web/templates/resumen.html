@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% block page %}
+<header class="page-head">
+  <div>
+    <h1>Resumen del gimnasio</h1>
+    <p class="muted">{{ today_text() }} · últimos 7 días</p>
+  </div>
+</header>
+
+<div class="kpis">
+  <section class="kpi">
+    <span class="muted small">Socios activos</span>
+    <strong class="num big">{{ o.active }}<span class="muted"> / {{ o.members }}</span></strong>
+    <span class="muted small">{% if o.members %}{{ (o.active * 100 / o.members) | round | int }} % de los inscritos{% else %}Aún no hay socios{% endif %}</span>
+  </section>
+  <section class="kpi">
+    <span class="muted small">Asistencia hoy</span>
+    <strong class="num big">{{ o.today }}</strong>
+    <span class="muted small">{{ "socio ha entrenado" if o.today == 1 else "socios han entrenado" }}</span>
+  </section>
+  <section class="kpi">
+    <span class="muted small">Adherencia a rutinas</span>
+    <strong class="num big">{{ o.adherence if o.adherence is not none else "—" }}{% if o.adherence is not none %}<span class="muted"> %</span>{% endif %}</strong>
+    <span class="muted small">sesiones hechas de las previstas (4 semanas)</span>
+  </section>
+</div>
+
+<div class="split">
+  <section class="panel" aria-labelledby="asistencia-titulo">
+    <div class="stack">
+      <h2 id="asistencia-titulo">Asistencia por día</h2>
+      <p class="muted small">socios por día{% if peak %} · pico el {{ day_name(peak.day) }}{% endif %}</p>
+    </div>
+    <div class="bars" role="list">
+      {% for d in o.days %}
+      {% set is_today = loop.last %}
+      <div class="bar-col" role="listitem" aria-label="{{ day_name(d.day) | capitalize }}: {{ plural(d.members, 'socio', 'socios') }}">
+        <span class="num small">{{ d.members }}</span>
+        <span class="bar {{ 'on' if is_today }}" style="height: {{ (d.members * 160 / top) | round | int + 4 }}px"></span>
+        <span class="small {{ 'strong' if is_today else 'muted' }}">{{ "Hoy" if is_today else day_short(d.day) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ausentes-titulo">
+    <div class="stack">
+      <h2 id="ausentes-titulo">Socios sin asistir</h2>
+      <p class="muted small">Más de 10 días sin registrar una sesión</p>
+    </div>
+    {% if not o.away %}
+    <p class="empty">Nadie lleva más de 10 días sin venir.</p>
+    {% else %}
+    <div class="stack gap">
+      {% for r in o.away[:8] %}
+      <div class="away-row">
+        <span class="stack">
+          <strong>{{ r.user.nombre }}</strong>
+          <small>{% if r.days_away is not none %}{{ r.days_away }} días{% else %}Nunca ha entrenado{% endif %}{% if r.coach %} · con {{ r.coach }}{% endif %}</small>
+        </span>
+        {% if r.user.id in noticed %}
+        <span class="btn ghost small" aria-disabled="true">Aviso enviado</span>
+        {% else %}
+        <form method="post" action="/panel/socios/{{ r.user.id }}/aviso">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn small" type="submit">Enviar aviso</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <a class="btn ghost" href="/panel/admin/socios?estado=away">Ver todos los socios sin asistir</a>
+  </section>
+</div>
+{% endblock %}

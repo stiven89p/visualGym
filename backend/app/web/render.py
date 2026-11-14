@@ -1,16 +1,19 @@
 """Plantillas del panel y utilidades comunes a todas sus páginas."""
 
 import re
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote
+from zoneinfo import ZoneInfo
 
 from fastapi import Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.config import get_settings
+from app.core.security import as_utc, utcnow
 from app.models.gym import DEFAULT_ACCENT
 from app.models.user import User
 from app.web import session
@@ -47,6 +50,53 @@ templates.env.filters["accent"] = accent
 templates.env.filters["peso"] = peso
 templates.env.filters["peso_input"] = peso_input
 templates.env.globals["plural"] = plural
+
+DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MONTHS = [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+]
+
+
+def _zone() -> ZoneInfo:
+    return ZoneInfo(get_settings().timezone)
+
+
+def today_text() -> str:
+    """«Jueves 12 de noviembre» en la zona del gimnasio."""
+    d = utcnow().astimezone(_zone()).date()
+    return f"{DAYS[d.weekday()].capitalize()} {d.day} de {MONTHS[d.month - 1]}"
+
+
+def day_name(d: date) -> str:
+    return DAYS[d.weekday()]
+
+
+def day_short(d: date) -> str:
+    return DAYS[d.weekday()][:3].capitalize()
+
+
+def ultima(moment: datetime | None) -> str:
+    """Última sesión en palabras: «hoy», «ayer», «hace 3 días» o «sin registro»."""
+    if moment is None:
+        return "sin registro"
+    days = (utcnow().astimezone(_zone()).date() - as_utc(moment).astimezone(_zone()).date()).days
+    return "hoy" if days <= 0 else "ayer" if days == 1 else f"hace {days} días"
+
+
+templates.env.globals.update(
+    today_text=today_text, day_name=day_name, day_short=day_short, ultima=ultima
+)
 
 
 def render(

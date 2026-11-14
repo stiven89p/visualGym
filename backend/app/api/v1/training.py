@@ -3,13 +3,16 @@
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Annotated, Literal
+from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
+from app.core.config import get_settings
 from app.core.deps import Db, Staff
 from app.models.training import MuscleGroup, Plan, PlanExercise
 from app.models.user import User
+from app.schemas.stats import MemberFilter
 from app.schemas.training import (
     AssignIn,
     ExerciseIn,
@@ -25,7 +28,7 @@ from app.schemas.training import (
     PlanRef,
     PlanSummary,
 )
-from app.services import training
+from app.services import stats, training
 
 router = APIRouter()
 
@@ -249,24 +252,35 @@ def _plan_ref(plan: Plan | None) -> PlanRef | None:
 async def list_members(
     user: Staff,
     db: Db,
-    filter: Literal["noplan"] | None = None,  # noqa: A002  (nombre del parámetro en la URL)
+    filter: MemberFilter | None = None,  # noqa: A002  (nombre del parámetro en la URL)
     q: Search = None,
 ) -> list[MemberOut]:
-    rows = await training.list_members(db, user.gym_id, filter, q)
-    return [
-        MemberOut(id=r.user.id, nombre=r.user.nombre, email=r.user.email, plan=_plan_ref(r.plan))
-        for r in rows
-    ]
+    """Socios con estado y adherencia. `filter`: low (adherencia < 70 %), noplan, away, active."""
+    rows = await stats.member_stats(db, user.gym_id, tz=ZoneInfo(get_settings().timezone), q=q)
+    return [_member_out(r) for r in stats.filter_members(rows, filter)]
+
+
+def _member_out(r: stats.MemberStats) -> MemberOut:
+    return MemberOut(
+        id=r.user.id,
+        nombre=r.user.nombre,
+        email=r.user.email,
+        plan=_plan_ref(r.plan),
+        estado=r.status,
+        adherencia=r.adherence,
+        ultima_sesion=r.last_session,
+        entrenador=r.coach,
+    )
 
 
 @router.get("/members/{socio_id}", response_model=MemberDetail, tags=["socios"])
 async def get_member(socio_id: uuid.UUID, user: Staff, db: Db) -> MemberDetail:
-    with http_errors():
-        row = await training.get_member(db, user.gym_id, socio_id)
+    zone = ZoneInfo(get_settings().timezone)
+    found = await stats.member_stats(db, user.gym_id, tz=zone, only=socio_id)
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado")
+    row = found[0]
     return MemberDetail(
-        id=row.user.id,
-        nombre=row.user.nombre,
-        email=row.user.email,
-        plan=_plan_ref(row.plan),
+        **_member_out(row).model_dump(),
         ejercicios=_rows(row.plan.ejercicios) if row.plan else [],
     )

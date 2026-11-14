@@ -8,14 +8,16 @@ import uuid
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from pydantic import ValidationError
 
+from app.core.config import get_settings
 from app.core.deps import Db
 from app.models.training import MuscleGroup
 from app.schemas.training import ExerciseIn, PlanExerciseUpdate, PlanIn
-from app.services import training
+from app.services import stats, training
 from app.web import session
 from app.web.render import redirect, render
 from app.web.session import PanelUser
@@ -66,10 +68,12 @@ async def members_page(
     q: str = "",
     sel: uuid.UUID | None = None,
 ) -> Response:
-    filtro = filtro if filtro == "noplan" else ""
+    filtro = filtro if filtro in ("low", "noplan") else ""
     q = q[:MAX_SEARCH]
-    todos = await training.list_members(db, user.gym_id)
-    members = await training.list_members(db, user.gym_id, filtro or None, q)
+    zone = ZoneInfo(get_settings().timezone)
+    todos = await stats.member_stats(db, user.gym_id, tz=zone)
+    found = await stats.member_stats(db, user.gym_id, tz=zone, q=q) if q else todos
+    members = stats.filter_members(found, filtro or None)
     selected = next((m for m in members if m.user.id == sel), members[0] if members else None)
     return render(
         request,
@@ -82,7 +86,7 @@ async def members_page(
         plans=await training.list_plans(db, user.gym_id),
         filtro=filtro,
         q=q,
-        counts={"": len(todos), "noplan": sum(1 for m in todos if m.plan is None)},
+        counts={k: len(stats.filter_members(todos, k or None)) for k in ("", "low", "noplan")},
     )
 
 

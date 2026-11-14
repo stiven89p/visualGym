@@ -1,6 +1,7 @@
 import uuid
+from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -83,6 +84,10 @@ class MemberOut(BaseModel):
     nombre: str
     email: str
     plan: PlanRef | None
+    estado: Literal["active", "away", "noplan"]
+    adherencia: int | None
+    ultima_sesion: datetime | None
+    entrenador: str | None
 
 
 class MemberDetail(MemberOut):

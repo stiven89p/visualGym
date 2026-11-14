@@ -14,11 +14,22 @@
     </div>
 
     <div class="side-links">
-      {% for key, href, label in [
+      {% if user.rol.value == "admin" %}
+      {% set links = [
+        ("resumen", "/panel/resumen", "Resumen"),
+        ("admin_socios", "/panel/admin/socios", "Socios"),
+        ("socios", "/panel/socios", "Planes de socios"),
+        ("planes", "/panel/planes", "Planes de entrenamiento"),
+        ("ejercicios", "/panel/ejercicios", "Ejercicios"),
+      ] %}
+      {% else %}
+      {% set links = [
         ("socios", "/panel/socios", "Mis socios"),
         ("planes", "/panel/planes", "Planes de entrenamiento"),
         ("ejercicios", "/panel/ejercicios", "Ejercicios"),
       ] %}
+      {% endif %}
+      {% for key, href, label in links %}
       <a href="{{ href }}" {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </div>
