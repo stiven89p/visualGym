@@ -3,6 +3,7 @@ package com.gymvisual.app.ui.session
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gymvisual.app.data.AuthRepository
+import com.gymvisual.app.data.TrainingRepository
 import com.gymvisual.app.data.remote.GymBranding
 import com.gymvisual.app.data.remote.Me
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,7 +29,10 @@ sealed interface SessionState {
 }
 
 @HiltViewModel
-class SessionViewModel @Inject constructor(private val auth: AuthRepository) : ViewModel() {
+class SessionViewModel @Inject constructor(
+    private val auth: AuthRepository,
+    private val training: TrainingRepository,
+) : ViewModel() {
 
     val state: StateFlow<SessionState> =
         combine(auth.profile, auth.lastGym) { me, lastGym ->
@@ -40,6 +44,9 @@ class SessionViewModel @Inject constructor(private val auth: AuthRepository) : V
     }
 
     fun logout() {
-        viewModelScope.launch { auth.logout() }
+        viewModelScope.launch {
+            // Lo entrenado que falte por enviar se queda en el teléfono y se envía al volver a entrar.
+            training.signOut { auth.logout() }
+        }
     }
 }

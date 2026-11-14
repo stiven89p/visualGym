@@ -12,7 +12,6 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
-    UniqueConstraint,
     Uuid,
     text,
 )
@@ -34,7 +33,17 @@ class Exercise(Base):
     """Ejercicio de la biblioteca de un gimnasio."""
 
     __tablename__ = "exercises"
-    __table_args__ = (UniqueConstraint("gym_id", "nombre"),)
+    __table_args__ = (
+        # El nombre es único entre los ejercicios en uso; uno borrado deja libre su nombre.
+        Index(
+            "uq_exercises_gym_id_nombre_vigente",
+            "gym_id",
+            "nombre",
+            unique=True,
+            postgresql_where=text("archivado_en IS NULL"),
+            sqlite_where=text("archivado_en IS NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     gym_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gyms.id", ondelete="CASCADE"), index=True)
@@ -48,6 +57,9 @@ class Exercise(Base):
         )
     )
     equipo: Mapped[str] = mapped_column(String(60))
+    # Borrar un ejercicio lo archiva: sale de la biblioteca, pero las series que los socios
+    # registraron (o aún tienen sin enviar en el teléfono) siguen siendo válidas.
+    archivado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Plan(Base):

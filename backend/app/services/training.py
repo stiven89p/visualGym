@@ -9,14 +9,13 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import utcnow
 from app.models.training import Exercise, MuscleGroup, Plan, PlanAssignment, PlanExercise
 from app.models.user import Role, User
-from app.models.workouts import SetLog
 
 
 class NotFound(Exception):
@@ -40,7 +39,11 @@ async def list_exercises(
     grupo: MuscleGroup | None = None,
     q: str | None = None,
 ) -> list[Exercise]:
-    stmt = select(Exercise).where(Exercise.gym_id == gym_id).order_by(Exercise.nombre)
+    stmt = (
+        select(Exercise)
+        .where(Exercise.gym_id == gym_id, Exercise.archivado_en.is_(None))
+        .order_by(Exercise.nombre)
+    )
     if grupo is not None:
         stmt = stmt.where(Exercise.grupo_muscular == grupo)
     if q and q.strip():
@@ -50,7 +53,11 @@ async def list_exercises(
 
 async def get_exercise(db: AsyncSession, gym_id: uuid.UUID, exercise_id: uuid.UUID) -> Exercise:
     exercise: Exercise | None = await db.scalar(
-        select(Exercise).where(Exercise.id == exercise_id, Exercise.gym_id == gym_id)
+        select(Exercise).where(
+            Exercise.id == exercise_id,
+            Exercise.gym_id == gym_id,
+            Exercise.archivado_en.is_(None),
+        )
     )
     if exercise is None:
         raise NotFound
@@ -82,22 +89,32 @@ async def update_exercise(
 
 
 async def delete_exercise(db: AsyncSession, gym_id: uuid.UUID, exercise_id: uuid.UUID) -> None:
+    """Saca el ejercicio de la biblioteca (lo archiva). No se puede si está en algún plan.
+
+    Nunca se borra de verdad: un socio puede tener series suyas sin enviar en el teléfono.
+    """
     exercise = await get_exercise(db, gym_id, exercise_id)
-    message = "Este ejercicio está en algún plan o tiene series registradas: no se puede borrar"
+    message = "Este ejercicio está en algún plan. Quítalo de los planes antes de borrarlo"
     if await _exercise_in_use(db, exercise.id):
         raise Conflict(message)
-    await db.delete(exercise)
-    # Si alguien lo agregó a un plan justo ahora, la clave foránea lo impide.
-    await _commit_unique(db, message)
+    # Se repite la condición en el UPDATE: si lo agregaron a un plan justo ahora, no se archiva.
+    in_plan = select(PlanExercise.id).where(PlanExercise.exercise_id == exercise.id).exists()
+    result = await db.execute(
+        update(Exercise)
+        .where(Exercise.id == exercise.id, Exercise.archivado_en.is_(None), ~in_plan)
+        .values(archivado_en=utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount == 0:  # type: ignore[attr-defined]
+        await db.rollback()
+        raise Conflict(message)
+    await db.commit()
 
 
 async def _exercise_in_use(db: AsyncSession, exercise_id: uuid.UUID) -> bool:
-    """En algún plan, o con series registradas por algún socio."""
-    for column in (PlanExercise.exercise_id, SetLog.exercise_id):
-        count = await db.scalar(select(func.count()).where(column == exercise_id))
-        if count:
-            return True
-    return False
+    """En algún plan (vigente o archivado con filas)."""
+    count = await db.scalar(select(func.count()).where(PlanExercise.exercise_id == exercise_id))
+    return bool(count)
 
 
 # --- Planes ---------------------------------------------------------------------

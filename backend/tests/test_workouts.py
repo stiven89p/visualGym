@@ -293,15 +293,34 @@ async def test_sync_rejects_what_does_not_belong_to_the_member(
     assert serie is not None and serie.session_id == ajena
 
 
-async def test_sync_validates_the_batch(
+async def test_invalid_items_are_rejected_one_by_one(
+    client: AsyncClient, db: AsyncSession, socio: dict[str, str], plan: Plan, press: Exercise
+) -> None:
+    buena, mala = uuid.uuid4(), uuid.uuid4()
+    sin_zona = session_json(mala, plan.id) | {"iniciada_en": "2026-11-12T18:00:00"}
+    serie_buena, serie_mala = uuid.uuid4(), uuid.uuid4()
+    body = {
+        "sesiones": [session_json(buena, plan.id), sin_zona],
+        "series": [
+            set_json(serie_buena, buena, press.id, 1),
+            set_json(serie_mala, buena, press.id, 2, kg=1000),  # más de 999 kg
+            {"id": "no-es-un-uuid", "reps": 3},  # sin id válido: no se puede ni rechazar
+        ],
+    }
+    r = await client.post("/api/v1/sync", json=body, headers=socio)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["sesiones"] == [str(buena)]
+    assert out["series"] == [str(serie_buena)]
+    assert {x["id"] for x in out["rechazadas"]} == {str(mala), str(serie_mala)}
+    assert all(x["motivo"].startswith("Datos no válidos") for x in out["rechazadas"])
+    assert (await count(db, WorkoutSession), await count(db, SetLog)) == (1, 1)
+
+
+async def test_batch_size_is_still_limited(
     client: AsyncClient, socio: dict[str, str], plan: Plan, press: Exercise
 ) -> None:
     sid = uuid.uuid4()
-    sin_zona = session_json(sid, plan.id) | {"iniciada_en": "2026-11-12T18:00:00"}
-    r = await client.post(
-        "/api/v1/sync", json={"sesiones": [sin_zona], "series": []}, headers=socio
-    )
-    assert r.status_code == 422
     demasiadas = [set_json(uuid.uuid4(), sid, press.id, 1) for _ in range(1001)]
     r = await client.post(
         "/api/v1/sync", json={"sesiones": [], "series": demasiadas}, headers=socio
@@ -326,23 +345,47 @@ async def test_last_set_appears_in_the_plan(
     assert ejercicios[1]["ultima"] is None
 
 
-async def test_exercise_with_logged_sets_cannot_be_deleted(
+async def test_sets_of_a_deleted_exercise_are_still_accepted(
     client: AsyncClient,
     db: AsyncSession,
     gym: Gym,
+    trainer: User,
     socio: dict[str, str],
     plan: Plan,
     press: Exercise,
 ) -> None:
+    # El socio entrena sin conexión con "Press de banca"...
     sid = uuid.uuid4()
     body = {
         "sesiones": [session_json(sid, plan.id)],
         "series": [set_json(uuid.uuid4(), sid, press.id, 1)],
     }
-    await client.post("/api/v1/sync", json=body, headers=socio)
+    # ...mientras tanto el entrenador lo quita del plan y lo borra de la biblioteca.
     await training.remove_plan_exercise(db, gym.id, plan.id, plan.ejercicios[0].id)
-    with pytest.raises(training.Conflict):
-        await training.delete_exercise(db, gym.id, press.id)
+    await training.delete_exercise(db, gym.id, press.id)
+    assert press.id not in {e.id for e in await training.list_exercises(db, gym.id)}
+
+    # Al volver la señal, la serie se guarda igual.
+    r = await client.post("/api/v1/sync", json=body, headers=socio)
+    assert r.json()["rechazadas"] == []
+    assert await count(db, SetLog) == 1
+
+    # Y el nombre queda libre para un ejercicio nuevo.
+    nuevo = await training.create_exercise(
+        db, gym.id, nombre="Press de banca", grupo=MuscleGroup.PECHO, equipo="Mancuernas"
+    )
+    assert nuevo.id != press.id
+
+
+async def test_deleted_exercise_cannot_be_added_to_a_plan(
+    db: AsyncSession, gym: Gym, plan: Plan, plancha: Exercise
+) -> None:
+    await training.remove_plan_exercise(db, gym.id, plan.id, plan.ejercicios[1].id)
+    await training.delete_exercise(db, gym.id, plancha.id)
+    with pytest.raises(training.NotFound):
+        await training.add_plan_exercise(
+            db, gym.id, plan.id, exercise_id=plancha.id, series=3, reps="10", peso_objetivo_kg=None
+        )
 
 
 # --- GET /me/today ------------------------------------------------------------------

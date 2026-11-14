@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import AwareDatetime, BaseModel, Field
 
@@ -87,8 +87,11 @@ class SetIn(BaseModel):
 
 
 class SyncIn(BaseModel):
-    sesiones: Annotated[list[SessionIn], Field(max_length=MAX_SESSIONS)] = []
-    series: Annotated[list[SetIn], Field(max_length=MAX_SETS)] = []
+    """Lote del teléfono. Cada elemento se valida por separado (ver `services.workouts.sync`):
+    uno mal formado se devuelve en `rechazadas` sin hacer fallar el resto del lote."""
+
+    sesiones: Annotated[list[dict[str, Any]], Field(max_length=MAX_SESSIONS)] = []
+    series: Annotated[list[dict[str, Any]], Field(max_length=MAX_SETS)] = []
 
 
 class Rejected(BaseModel):
