@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gymvisual.app.data.remote.GymBranding
 import com.gymvisual.app.ui.components.AccentRings
 import com.gymvisual.app.ui.components.FormError
 import com.gymvisual.app.ui.components.GvTextField
@@ -34,10 +35,10 @@ import com.gymvisual.app.ui.components.GymLogo
 import com.gymvisual.app.ui.components.PasswordField
 import com.gymvisual.app.ui.components.SubmitButton
 
-/** [gymName] es el último gimnasio usado en este teléfono, si lo hay. */
+/** [gym] es el último gimnasio usado en este teléfono, si lo hay. */
 @Composable
 fun LoginScreen(
-    gymName: String?,
+    gym: GymBranding?,
     onCreateAccount: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
@@ -54,9 +55,9 @@ fun LoginScreen(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
             Spacer(Modifier.height(36.dp))
-            GymLogo()
+            GymLogo(gym)
             Spacer(Modifier.height(24.dp))
-            Text(gymName ?: "GYMVISUAL", style = MaterialTheme.typography.headlineLarge)
+            Text(gym?.nombre ?: "GYMVISUAL", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(10.dp))
             Text(
                 "Entra con tu cuenta para ver tu rutina.",

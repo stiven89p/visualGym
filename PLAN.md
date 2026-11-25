@@ -198,8 +198,15 @@ Notas de lo construido:
 
 
 ### Fase 5 · Marca del gimnasio (semana 9)
-- [ ] Panel admin: **Marca de la app** (nombre, logo, color con vista previa).
-- [ ] Android: lee `GET /gym/branding` y aplica el color y el logo.
+- [x] Panel admin: **Marca de la app** (nombre, logo, color con vista previa).
+- [x] Android: lee `GET /gym/branding` y aplica el color y el logo.
+
+Notas de lo construido:
+- `GET /gym/branding` devuelve la marca del gimnasio de quien llama (cualquier rol); `GET /gyms/by-code/{codigo}` sigue sirviendo para la pantalla de registro.
+- El logo es PNG, JPEG o WebP de hasta 1 MB (se comprueba la firma del archivo, no solo la extensión). Se guarda en `GV_MEDIA_DIR` y se sirve en `/media/logos/<gimnasio>-<resumen>.<ext>`: cada logo nuevo tiene una URL nueva, y el archivo anterior se borra al cambiarlo o quitarlo.
+- Sin logo, el panel muestra las iniciales del gimnasio sobre el color principal.
+- El color se guarda como `#RRGGBB` en mayúsculas. El texto sobre el acento (oscuro o blanco) se elige por contraste, y el panel avisa si el color se ve poco sobre el fondo oscuro (contraste menor de 3:1).
+- El código del gimnasio se muestra pero no se puede cambiar.
 
 ### Fase 6 · Cierre (semanas 9–10)
 - [ ] Pruebas de punta a punta con los tres roles.

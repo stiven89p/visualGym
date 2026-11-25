@@ -1,11 +1,13 @@
 {% extends "base.html" %}
-{% block body_attrs %}style="--accent: {{ gym.color_acento | accent }}" hx-boost="true"{% endblock %}
+{% block body_attrs %}style="--accent: {{ gym.color_acento | accent }}; --on-accent: {{ gym.color_acento | on_accent }}" hx-boost="true"{% endblock %}
 {% block content %}
 <div class="shell">
   <nav class="side" aria-label="Panel">
     <div class="side-gym">
       <span class="logo" aria-hidden="true">
+        {% if gym.logo_url %}<img src="{{ gym.logo_url }}" alt="">{% else %}
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>
+        {% endif %}
       </span>
       <span class="side-names">
         <strong>{{ gym.nombre }}</strong>
@@ -21,6 +23,7 @@
         ("socios", "/panel/socios", "Planes de socios"),
         ("planes", "/panel/planes", "Planes de entrenamiento"),
         ("ejercicios", "/panel/ejercicios", "Ejercicios"),
+        ("marca", "/panel/marca", "Marca de la app"),
       ] %}
       {% else %}
       {% set links = [

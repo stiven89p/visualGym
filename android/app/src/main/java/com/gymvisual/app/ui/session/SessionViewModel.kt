@@ -17,12 +17,13 @@ import kotlinx.coroutines.launch
 sealed interface SessionState {
     data object Loading : SessionState
     data class LoggedOut(val lastGym: GymBranding?) : SessionState
-    data class LoggedIn(val me: Me) : SessionState
+    /** [branding] es la última marca descargada; si aún no hay, vale la del perfil. */
+    data class LoggedIn(val me: Me, val branding: GymBranding? = null) : SessionState
 
     /** Marca a aplicar: la del gimnasio del socio, o la del último gimnasio usado. */
     val gym: GymBranding?
         get() = when (this) {
-            is LoggedIn -> me.gym
+            is LoggedIn -> branding ?: me.gym
             is LoggedOut -> lastGym
             Loading -> null
         }
@@ -35,12 +36,15 @@ class SessionViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<SessionState> =
-        combine(auth.profile, auth.lastGym) { me, lastGym ->
-            if (me != null) SessionState.LoggedIn(me) else SessionState.LoggedOut(lastGym)
+        combine(auth.profile, auth.branding, auth.lastGym) { me, branding, lastGym ->
+            if (me != null) SessionState.LoggedIn(me, branding) else SessionState.LoggedOut(lastGym)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, SessionState.Loading)
 
     init {
-        viewModelScope.launch { auth.refreshProfile() }
+        viewModelScope.launch {
+            auth.refreshProfile()
+            auth.refreshBranding()
+        }
     }
 
     fun logout() {

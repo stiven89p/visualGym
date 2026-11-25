@@ -1,0 +1,196 @@
+{% extends "layout.html" %}
+{% block page %}
+<header class="page-head">
+  <div>
+    <h1>Marca de la app</h1>
+    <p class="muted">Así ven tus socios la app en su teléfono.</p>
+  </div>
+</header>
+
+<div class="split brand-split">
+  <form class="brand-form" method="post" action="/panel/marca" enctype="multipart/form-data" hx-boost="false" aria-label="Ajustes de marca">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <section class="panel">
+      <div class="field">
+        <label for="nombre-gym">Nombre del gimnasio</label>
+        <input id="nombre-gym" name="nombre" type="text" value="{{ gym.nombre }}" maxlength="120" required autocomplete="organization">
+      </div>
+
+      <div class="field">
+        <span class="label" id="logo-label">Logo</span>
+        <label class="logo-drop" for="logo-file">
+          <span class="logo big-logo" id="logo-chip">
+            {% if gym.logo_url %}<img src="{{ gym.logo_url }}" alt="Logo actual">{% else %}<span class="initials">{{ initials }}</span>{% endif %}
+          </span>
+          <span class="stack">
+            <strong>{{ "Cambiar logo" if gym.logo_url else "Subir logo" }}</strong>
+            <small>PNG, JPEG o WebP, cuadrado, hasta {{ max_logo_mb }} MB</small>
+          </span>
+        </label>
+        <input class="sr-only" id="logo-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="logo-label">
+        <small class="warn" id="logo-error" role="status"></small>
+        {% if gym.logo_url %}
+        <label class="check-row">
+          <input type="checkbox" name="quitar_logo" value="true" id="quitar-logo">
+          Quitar el logo (se mostrarán las iniciales)
+        </label>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <span class="label" id="color-label">Color principal</span>
+        <div class="swatches" role="group" aria-labelledby="color-label">
+          {% for label, hex in swatches %}
+          <button class="swatch" type="button" data-color="{{ hex }}" aria-pressed="{{ 'true' if hex == color else 'false' }}">
+            <span class="swatch-chip" style="background: {{ hex }}"></span>
+            <span>{{ label }}</span>
+          </button>
+          {% endfor %}
+        </div>
+        <div class="inline-form">
+          <div class="field">
+            <label for="color-picker">Otro color</label>
+            <input class="color-picker" id="color-picker" type="color" value="{{ color }}">
+          </div>
+          <div class="field">
+            <label for="color-hex">Código</label>
+            <input class="short num" id="color-hex" name="color_acento" type="text" value="{{ color }}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" required spellcheck="false" title="Formato #RRGGBB">
+          </div>
+        </div>
+        <p class="alert" id="contrast-warn" role="status" {% if not low_contrast %}hidden{% endif %}>
+          Este color se ve poco sobre el fondo oscuro de la app. Elige uno más claro para que botones y cifras se distingan.
+        </p>
+      </div>
+
+      <div class="field">
+        <span class="label">Código para socios</span>
+        <strong class="num gym-code">{{ gym.codigo }}</strong>
+        <small class="muted">Los socios lo usan para inscribirse. No se puede cambiar.</small>
+      </div>
+    </section>
+
+    <div class="inline-form">
+      <button class="btn" type="submit">Guardar cambios</button>
+      <span class="muted small">Los socios verán el cambio la próxima vez que abran la app.</span>
+    </div>
+  </form>
+
+  <section class="preview" aria-label="Vista previa en el teléfono">
+    <div class="phone" id="phone" style="--pv-accent: {{ color }}; --pv-on: {{ color | on_accent }}">
+      <div class="phone-screen">
+        <div class="pv-head">
+          <span class="pv-logo" id="pv-logo">
+            {% if gym.logo_url %}<img src="{{ gym.logo_url }}" alt="">{% else %}<span class="initials">{{ initials }}</span>{% endif %}
+          </span>
+          <span class="pv-name" id="pv-name">{{ gym.nombre }}</span>
+        </div>
+        <span class="pv-hello">Hola, Laura</span>
+        <div class="pv-card">
+          <span class="pv-eyebrow">Rutina de hoy</span>
+          <span class="pv-title">Tren superior A</span>
+          <span class="pv-btn">Empezar rutina</span>
+        </div>
+        <div class="pv-week" aria-hidden="true">
+          {% for s in ["done", "done", "rest", "today", "rest", "done", "rest"] %}<span class="pv-dot {{ s }}"></span>{% endfor %}
+        </div>
+        <div class="pv-rows" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <span class="muted small">Vista previa · pantalla Hoy</span>
+  </section>
+</div>
+
+<script>
+(function () {
+  var APP_BG = "{{ app_bg }}", LIGHT = "{{ light_text }}", MIN = {{ min_contrast }};
+  var MAX_BYTES = {{ max_logo_mb }} * 1024 * 1024;
+  var HEX = /^#[0-9A-Fa-f]{6}$/;
+  var phone = document.getElementById("phone");
+  var hex = document.getElementById("color-hex");
+  var picker = document.getElementById("color-picker");
+  var nameInput = document.getElementById("nombre-gym");
+  var file = document.getElementById("logo-file");
+  var remove = document.getElementById("quitar-logo");
+  var pvLogo = document.getElementById("pv-logo");
+  var chip = document.getElementById("logo-chip");
+  var warn = document.getElementById("contrast-warn");
+  var logoError = document.getElementById("logo-error");
+  var swatches = document.querySelectorAll(".swatch");
+  var savedLogo = pvLogo.innerHTML;
+  var objectUrl = null;
+
+  function lum(c) {
+    var v = [1, 3, 5].map(function (i) {
+      var x = parseInt(c.substr(i, 2), 16) / 255;
+      return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contrast(a, b) {
+    var la = lum(a), lb = lum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  function initials(name) {
+    var words = name.trim().split(/\s+/).filter(Boolean);
+    return words.slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "G";
+  }
+  function setColor(c) {
+    if (!HEX.test(c)) return;
+    c = c.toUpperCase();
+    phone.style.setProperty("--pv-accent", c);
+    phone.style.setProperty("--pv-on", contrast(c, APP_BG) >= contrast(c, LIGHT) ? APP_BG : LIGHT);
+    warn.hidden = contrast(c, APP_BG) >= MIN;
+    picker.value = c.toLowerCase();
+    swatches.forEach(function (s) { s.setAttribute("aria-pressed", s.dataset.color === c ? "true" : "false"); });
+  }
+  function showLogo(html) {
+    pvLogo.innerHTML = html;
+    chip.innerHTML = html;
+  }
+  function initialsHtml() {
+    var span = document.createElement("span");
+    span.className = "initials";
+    span.textContent = initials(nameInput.value);
+    return span.outerHTML;
+  }
+
+  swatches.forEach(function (s) {
+    s.addEventListener("click", function () { hex.value = s.dataset.color; setColor(s.dataset.color); });
+  });
+  picker.addEventListener("input", function () { hex.value = picker.value.toUpperCase(); setColor(hex.value); });
+  hex.addEventListener("input", function () { setColor(hex.value.trim()); });
+  nameInput.addEventListener("input", function () {
+    document.getElementById("pv-name").textContent = nameInput.value.trim() || "Tu gimnasio";
+    pvLogo.querySelectorAll(".initials").forEach(function (el) { el.textContent = initials(nameInput.value); });
+    chip.querySelectorAll(".initials").forEach(function (el) { el.textContent = initials(nameInput.value); });
+  });
+  file.addEventListener("change", function () {
+    var f = file.files && file.files[0];
+    logoError.textContent = "";
+    if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+    if (!f) { showLogo(savedLogo); return; }
+    if (["image/png", "image/jpeg", "image/webp"].indexOf(f.type) < 0) {
+      logoError.textContent = "El logo debe ser una imagen PNG, JPEG o WebP.";
+    } else if (f.size > MAX_BYTES) {
+      logoError.textContent = "El logo no puede pasar de {{ max_logo_mb }} MB.";
+    }
+    if (remove) remove.checked = false;
+    objectUrl = URL.createObjectURL(f);
+    var img = document.createElement("img");
+    img.src = objectUrl;
+    img.alt = "";
+    showLogo(img.outerHTML);
+  });
+  if (remove) {
+    remove.addEventListener("change", function () {
+      if (remove.checked) {
+        file.value = "";
+        showLogo(initialsHtml());
+      } else {
+        showLogo(savedLogo);
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

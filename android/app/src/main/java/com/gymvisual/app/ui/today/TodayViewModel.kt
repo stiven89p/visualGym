@@ -2,6 +2,7 @@ package com.gymvisual.app.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gymvisual.app.data.AuthRepository
 import com.gymvisual.app.data.NetworkMonitor
 import com.gymvisual.app.data.ProgressRepository
 import com.gymvisual.app.data.RefreshResult
@@ -44,6 +45,7 @@ data class TodayUi(
 class TodayViewModel @Inject constructor(
     private val training: TrainingRepository,
     private val progress: ProgressRepository,
+    private val auth: AuthRepository,
     network: NetworkMonitor,
 ) : ViewModel() {
 
@@ -105,9 +107,11 @@ class TodayViewModel @Inject constructor(
         training.ensurePeriodicSync()
     }
 
-    /** Vuelve a descargar el plan (y envía lo pendiente). */
+    /** Vuelve a descargar el plan y la marca del gimnasio (y envía lo pendiente). */
     fun refresh() {
         if (refreshing.value) return
+        // La marca va aparte: si falla, la pantalla sigue con la guardada.
+        viewModelScope.launch { auth.refreshBranding() }
         viewModelScope.launch {
             refreshing.value = true
             val result = training.refreshPlan()

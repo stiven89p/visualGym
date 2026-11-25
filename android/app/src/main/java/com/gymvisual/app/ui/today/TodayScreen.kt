@@ -41,8 +41,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gymvisual.app.data.local.db.PlanWithExercises
+import com.gymvisual.app.data.remote.GymBranding
 import com.gymvisual.app.data.remote.Me
-import com.gymvisual.app.ui.components.DumbbellIcon
+import com.gymvisual.app.ui.components.GymLogo
 import com.gymvisual.app.ui.components.GvIcons
 import com.gymvisual.app.ui.routine.RoutineLogic
 import com.gymvisual.app.ui.routine.formatKg
@@ -54,6 +55,7 @@ import com.gymvisual.app.ui.theme.SpaceGrotesk
 @Composable
 fun TodayScreen(
     me: Me,
+    gym: GymBranding,
     onStartRoutine: () -> Unit,
     onLogout: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
@@ -69,7 +71,7 @@ fun TodayScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Header(me, state, onLogout)
+            Header(gym, state, onLogout)
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(state.dateText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -94,16 +96,11 @@ fun TodayScreen(
 }
 
 @Composable
-private fun Header(me: Me, state: TodayUi, onLogout: () -> Unit) {
+private fun Header(gym: GymBranding, state: TodayUi, onLogout: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(DumbbellIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-        }
+        GymLogo(gym, size = 36.dp, corner = 10.dp)
         Text(
-            me.gym.nombre,
+            gym.nombre,
             Modifier.weight(1f).padding(start = 10.dp),
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.SemiBold,

@@ -32,6 +32,10 @@ interface GymApi {
     @GET("me")
     suspend fun me(): Me
 
+    /** Nombre, logo y color del gimnasio del usuario. */
+    @GET("gym/branding")
+    suspend fun branding(): GymBranding
+
     @GET("me/plan")
     suspend fun myPlan(): MyPlanOut
 

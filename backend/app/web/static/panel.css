@@ -308,6 +308,87 @@ a.plain small { color: var(--text-2); }
 .state-noplan { color: var(--text-2); }
 span.btn[aria-disabled] { cursor: default; color: var(--text-2); }
 
+/* --- Marca de la app ------------------------------------------------------ */
+.logo img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; display: block; }
+.logo:has(img) { background: transparent; overflow: hidden; }
+.initials { font-family: "Space Grotesk", sans-serif; font-weight: 700; }
+.label { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.brand-split { gap: 32px; }
+.brand-form { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.brand-form .panel { flex: none; }
+.logo-drop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px dashed #3A414B;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.logo-drop:hover { border-color: var(--accent); }
+.field:has(#logo-file:focus-visible) .logo-drop { outline: 2px solid var(--accent); outline-offset: 2px; }
+.big-logo { width: 56px; height: 56px; border-radius: 14px; font-size: 20px; }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text-3); cursor: pointer; }
+.check-row input { width: 20px; height: 20px; accent-color: var(--accent); }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 13px Inter, sans-serif;
+  cursor: pointer;
+}
+.swatch[aria-pressed="true"] { border-color: var(--text); }
+.swatch-chip { width: 40px; height: 40px; border-radius: 50%; }
+.color-picker { width: 64px; height: 44px; padding: 4px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface-2); cursor: pointer; }
+.gym-code { font-size: 22px; letter-spacing: 0.12em; color: var(--accent); }
+
+.preview { flex: 0 1 300px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.phone { width: 280px; height: 560px; padding: 10px; border-radius: 40px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.phone-screen {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--bg);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pv-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pv-logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--pv-accent);
+  color: var(--pv-on);
+  display: grid;
+  place-content: center;
+  font-size: 11px;
+}
+.pv-logo:has(img) { background: transparent; }
+.pv-logo img { width: 28px; height: 28px; object-fit: cover; display: block; }
+.pv-name { font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-hello { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 24px; line-height: 1.1; }
+.pv-card { border-radius: 18px; background: var(--pv-accent); color: var(--pv-on); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.pv-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.pv-title { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 20px; line-height: 1.1; }
+.pv-btn { display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 12px; background: var(--bg); color: var(--pv-accent); font-size: 13px; font-weight: 600; }
+.pv-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pv-dot { aspect-ratio: 1; border-radius: 50%; background: var(--surface-2); }
+.pv-dot.done { background: var(--pv-accent); }
+.pv-dot.today { background: transparent; border: 2px solid var(--pv-accent); }
+.pv-rows { display: flex; flex-direction: column; gap: 6px; }
+.pv-rows span { height: 40px; border-radius: 12px; background: var(--surface); }
+
 /* --- Pantallas estrechas -------------------------------------------------- */
 @media (max-width: 860px) {
   .shell { flex-direction: column; }
@@ -319,4 +400,5 @@ span.btn[aria-disabled] { cursor: default; color: var(--text-2); }
   .main { padding: 24px 16px; }
   .pop-body { left: 0; right: auto; }
   .table.edit { display: block; overflow-x: auto; }
+  .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

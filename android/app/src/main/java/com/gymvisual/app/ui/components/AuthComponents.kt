@@ -1,8 +1,6 @@
 package com.gymvisual.app.ui.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,9 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -60,25 +56,6 @@ private const val EYE = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3
 val EyeIcon = strokeIcon("Eye", EYE)
 val EyeOffIcon = strokeIcon("EyeOff", "$EYE M4 4l16 16")
 val DumbbellIcon = strokeIcon("Dumbbell", "M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12", 2.2f)
-
-/** Logo provisional: mancuerna sobre el color del gimnasio. */
-@Composable
-fun GymLogo(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(64.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            DumbbellIcon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(34.dp),
-        )
-    }
-}
 
 /** Círculos decorativos de la esquina superior derecha. */
 @Composable

@@ -53,7 +53,7 @@ fun RegisterScreen(onBackToLogin: () -> Unit, viewModel: RegisterViewModel = hil
                     .padding(horizontal = 24.dp, vertical = 28.dp),
             ) {
                 Spacer(Modifier.height(36.dp))
-                GymLogo()
+                GymLogo(gym)
                 Spacer(Modifier.height(24.dp))
                 Text(gym?.nombre ?: "Crea tu cuenta", style = MaterialTheme.typography.headlineLarge)
                 Spacer(Modifier.height(10.dp))

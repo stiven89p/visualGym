@@ -31,6 +31,16 @@ Crea dos gimnasios, cada uno con un administrador, un entrenador y un socio (con
 El panel (http://localhost:8000/panel/) acepta entrenadores y administradores. Los socios se registran
 desde la app con el código de su gimnasio (`POST /api/v1/auth/register`).
 
+## Marca del gimnasio
+
+Cada administrador cambia el nombre, el color y el logo de su gimnasio en el panel
+(**Marca de la app**, http://localhost:8000/panel/marca). La app los lee de `GET /api/v1/gym/branding`.
+
+Los logos se guardan como archivos en la carpeta `GV_MEDIA_DIR` y se sirven en `/media/...`.
+Con Docker esa carpeta es el volumen `media` (montado en `/srv/media`), así que sobrevive a
+`docker compose up --build`; `docker compose down -v` la borra junto con la base de datos.
+Sin Docker se usa `backend/media/`.
+
 ## Trabajar en el backend sin Docker
 
 ```

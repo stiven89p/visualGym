@@ -24,6 +24,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.gymvisual.app.data.remote.GymBranding
 import com.gymvisual.app.data.remote.Me
 import com.gymvisual.app.ui.login.LoginScreen
 import com.gymvisual.app.ui.progress.ProgressScreen
@@ -41,13 +42,13 @@ fun GvNavHost(session: SessionState, onLogout: () -> Unit) {
     when (session) {
         SessionState.Loading ->
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-        is SessionState.LoggedOut -> AuthNavHost(gymName = session.lastGym?.nombre)
-        is SessionState.LoggedIn -> MainNavHost(me = session.me, onLogout = onLogout)
+        is SessionState.LoggedOut -> AuthNavHost(gym = session.lastGym)
+        is SessionState.LoggedIn -> MainNavHost(me = session.me, gym = session.gym ?: session.me.gym, onLogout = onLogout)
     }
 }
 
 @Composable
-private fun AuthNavHost(gymName: String?) {
+private fun AuthNavHost(gym: GymBranding?) {
     val navController = rememberNavController()
     NavHost(
         navController = navController,
@@ -56,7 +57,7 @@ private fun AuthNavHost(gymName: String?) {
     ) {
         composable<LoginRoute> {
             LoginScreen(
-                gymName = gymName,
+                gym = gym,
                 onCreateAccount = { navController.navigate(RegisterRoute) },
             )
         }
@@ -74,7 +75,7 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun MainNavHost(me: Me, onLogout: () -> Unit) {
+private fun MainNavHost(me: Me, gym: GymBranding, onLogout: () -> Unit) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val destination = entry?.destination
@@ -117,6 +118,7 @@ private fun MainNavHost(me: Me, onLogout: () -> Unit) {
             composable<TodayRoute> {
                 TodayScreen(
                     me = me,
+                    gym = gym,
                     onStartRoutine = { navController.navigate(RoutineRoute) },
                     onLogout = onLogout,
                 )
