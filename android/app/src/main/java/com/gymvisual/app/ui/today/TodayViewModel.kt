@@ -6,6 +6,7 @@ import com.gymvisual.app.data.AuthRepository
 import com.gymvisual.app.data.NetworkMonitor
 import com.gymvisual.app.data.ProgressRepository
 import com.gymvisual.app.data.RefreshResult
+import com.gymvisual.app.data.SyncResult
 import com.gymvisual.app.data.TrainingRepository
 import com.gymvisual.app.data.local.db.PlanWithExercises
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -115,11 +116,14 @@ class TodayViewModel @Inject constructor(
         viewModelScope.launch {
             refreshing.value = true
             val result = training.refreshPlan()
+            // Con la app abierta se envía ya, sin esperar a WorkManager: tras varios fallos su
+            // reintento puede quedar a horas vista y los envíos nuevos se ponen detrás de él.
+            val synced = result == RefreshResult.OK && training.syncPending() == SyncResult.DONE
             progress.trainedDaysThisWeek()?.let { days -> serverDays.value = days }
             refreshFailed.value = result != RefreshResult.OK
             planLoaded.value = true
             refreshing.value = false
-            training.requestSync()
+            if (!synced) training.requestSync()
         }
     }
 
