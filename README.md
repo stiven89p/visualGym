@@ -3,6 +3,9 @@
 App Android para socios, panel web para entrenadores y administradores, y una API común.
 El plan completo está en [PLAN.md](PLAN.md) y el diseño de referencia en [design/](design/README.md).
 
+- **Manual de instalación y de uso** (socios, entrenadores y administradores): [docs/MANUAL.md](docs/MANUAL.md)
+- **Despliegue en Render** con HTTPS: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)
+
 ## Levantar la API
 
 Requiere Docker Desktop abierto.

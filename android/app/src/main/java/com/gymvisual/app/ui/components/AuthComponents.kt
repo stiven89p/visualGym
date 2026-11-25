@@ -3,7 +3,6 @@ package com.gymvisual.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +30,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -89,11 +90,13 @@ fun GvTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = FieldLabel)
+        // La etiqueta va encima del campo (no dentro), así que se le pasa al campo para que
+        // el lector de pantalla la lea al enfocarlo, y se oculta para no leerla dos veces.
+        Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = FieldLabel)
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).semantics { contentDescription = label },
             enabled = enabled,
             singleLine = true,
             isError = isError,
@@ -147,18 +150,18 @@ fun PasswordField(
     )
 }
 
-/** Botón principal del diseño: 56 dp de alto, con indicador mientras se envía. */
+/** Botón principal del diseño: 56 dp de alto como mínimo, con indicador mientras se envía. */
 @Composable
 fun SubmitButton(text: String, loading: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
         enabled = !loading,
-        modifier = modifier.fillMaxWidth().height(56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = RoundedCornerShape(16.dp),
     ) {
         if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(22.dp).semantics { contentDescription = "Enviando…" },
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

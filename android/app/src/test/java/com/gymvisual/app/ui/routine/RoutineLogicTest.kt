@@ -123,4 +123,22 @@ class RoutineLogicTest {
         assertEquals("7.250", formatThousands(7250.0))
         assertEquals(45, RoutineLogic.estimatedMinutes(listOf(4, 4, 3, 3, 3, 3).map { row(series = it) }))
     }
+
+    @Test
+    fun spokenDurationReadsMinutesAndSeconds() {
+        assertEquals("1 minuto 30 segundos", spokenDuration(90))
+        assertEquals("2 minutos", spokenDuration(120))
+        assertEquals("45 segundos", spokenDuration(45))
+        assertEquals("1 segundo", spokenDuration(1))
+        assertEquals("0 segundos", spokenDuration(-3))
+    }
+
+    @Test
+    fun restAnnouncementChangesEvery15SecondsAndInTheLastFive() {
+        assertEquals("Descanso: quedan 1 minuto 30 segundos", restAnnouncement(90))
+        assertEquals(restAnnouncement(89), restAnnouncement(76))
+        assertEquals("Descanso: quedan 15 segundos", restAnnouncement(6))
+        assertEquals("Descanso: quedan 5 segundos", restAnnouncement(5))
+        assertEquals("Descanso: quedan 3 segundos", restAnnouncement(3))
+    }
 }

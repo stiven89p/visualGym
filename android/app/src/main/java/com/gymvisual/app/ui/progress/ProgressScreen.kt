@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,9 +36,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,6 +81,7 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
                     if (!state.fresh) {
                         Text(
                             "Sin conexión · se muestra tu progreso guardado",
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             style = MaterialTheme.typography.labelMedium,
                             color = GvWarning,
                         )
@@ -101,16 +107,24 @@ private fun Message(text: String) {
 @Composable
 private fun Kpis(p: ProgressDto) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Kpi("Sesiones este mes", p.sesionesMes.toString(), if (p.objetivoMes > 0) " / ${p.objetivoMes}" else "", Modifier.weight(1f))
-        Kpi("Adherencia al plan", p.adherencia?.toString() ?: "—", if (p.adherencia != null) " %" else "", Modifier.weight(1f))
+        Kpi(
+            "Sesiones este mes", p.sesionesMes.toString(), if (p.objetivoMes > 0) " / ${p.objetivoMes}" else "",
+            spoken = "Sesiones este mes: ${p.sesionesMes}" + if (p.objetivoMes > 0) " de ${p.objetivoMes}" else "",
+            modifier = Modifier.weight(1f),
+        )
+        Kpi(
+            "Adherencia al plan", p.adherencia?.toString() ?: "—", if (p.adherencia != null) " %" else "",
+            spoken = "Adherencia al plan: " + (p.adherencia?.let { "$it por ciento" } ?: "sin datos"),
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
 @Composable
-private fun Kpi(label: String, value: String, suffix: String, modifier: Modifier) {
+private fun Kpi(label: String, value: String, suffix: String, spoken: String, modifier: Modifier) {
     Column(
         modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp)
-            .semantics(mergeDescendants = true) {},
+            .clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -129,7 +143,7 @@ private fun BestCard(p: ProgressDto, selected: Int, onSelect: (Int) -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             p.ejercicios.forEachIndexed { i, x ->
                 val on = i == selected
                 Text(
@@ -137,15 +151,15 @@ private fun BestCard(p: ProgressDto, selected: Int, onSelect: (Int) -> Unit) {
                     Modifier.clip(RoundedCornerShape(10.dp))
                         .background(if (on) GvLine else Color.Transparent)
                         .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
-                        .heightIn(min = 44.dp)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Mejor marca", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     e.mejorKg?.toDoubleOrNull()?.let { "${formatKg(it)} kg" } ?: "Sin datos",
@@ -156,7 +170,10 @@ private fun BestCard(p: ProgressDto, selected: Int, onSelect: (Int) -> Unit) {
                 val sign = if (gain >= 0) "+" else "−"
                 Text(
                     "$sign${formatKg(kotlin.math.abs(gain))} kg",
-                    Modifier.clip(RoundedCornerShape(999.dp)).background(accent.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 6.dp),
+                    Modifier.semantics {
+                        contentDescription = (if (gain >= 0) "Has ganado " else "Has perdido ") +
+                            "${formatKg(kotlin.math.abs(gain))} kg en estas semanas"
+                    }.clip(RoundedCornerShape(999.dp)).background(accent.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = accent,
                 )
@@ -178,17 +195,17 @@ private fun LineChart(e: ExerciseProgressDto) {
         return
     }
     val accent = MaterialTheme.colorScheme.primary
-    val first = e.semanas.firstNotNullOfOrNull { it.mejorKg }?.toDoubleOrNull()
-    val last = e.semanas.lastOrNull { it.mejorKg != null }?.mejorKg?.toDoubleOrNull()
-    val description = "${e.nombre}: mejor marca semanal de ${first?.let(::formatKg)} kg a ${last?.let(::formatKg)} kg"
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row {
-            Column(Modifier.width(40.dp).height(130.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                listOf(chart.high, (chart.high + chart.low) / 2, chart.low).forEach {
-                    Text(formatKg(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    val description = chartDescription(e.nombre, e.semanas.map { it.mejorKg?.toDoubleOrNull() })
+    // Toda la gráfica (ejes incluidos) es un solo elemento con su descripción textual.
+    Row(Modifier.clearAndSetSemantics { contentDescription = description }) {
+        // El eje crece con el tamaño de letra en lugar de cortar las cifras.
+        Column(Modifier.widthIn(min = 40.dp).height(130.dp).padding(end = 4.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            listOf(chart.high, (chart.high + chart.low) / 2, chart.low).forEach {
+                Text(formatKg(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            Canvas(Modifier.weight(1f).height(130.dp).semantics { contentDescription = description }) {
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(130.dp)) {
                 val pad = 8.dp.toPx()
                 fun at(p: Pair<Float, Float>) = Offset(p.first * size.width, pad + (1 - p.second) * (size.height - 2 * pad))
                 listOf(0f, 0.5f, 1f).forEach { y ->
@@ -207,10 +224,10 @@ private fun LineChart(e: ExerciseProgressDto) {
                 drawPath(line, accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 pts.forEach { drawCircle(accent, radius = 3.5.dp.toPx(), center = it) }
             }
-        }
-        Row(Modifier.padding(start = 40.dp)) {
-            Text("Sem 1", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Sem ${e.semanas.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row {
+                Text("Sem 1", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Sem ${e.semanas.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -227,16 +244,18 @@ private fun WeeksCard(p: ProgressDto) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Asistencia por semana", Modifier.weight(1f), fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text("Asistencia por semana", Modifier.weight(1f).semantics { heading() }, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             if (p.objetivoSemana > 0) {
                 Text("meta: ${p.objetivoSemana} sesiones", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 130.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
             weeks.forEachIndexed { i, w ->
                 val label = "Sem ${first + i}"
+                val goal = if (p.objetivoSemana > 0) " de ${p.objetivoSemana}" else ""
+                val spoken = "Semana ${first + i}: ${w.sesiones}$goal " + if (w.sesiones == 1 && goal.isEmpty()) "sesión" else "sesiones"
                 Column(
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = "Semana ${first + i}: ${w.sesiones} de ${p.objetivoSemana} sesiones" },
+                    Modifier.clearAndSetSemantics { contentDescription = spoken },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {

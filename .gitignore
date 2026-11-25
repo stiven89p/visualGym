@@ -28,3 +28,7 @@ android/captures/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Firma del APK de release (copia de seguridad fuera de git)
+android/keystore/
+android/keystore.properties

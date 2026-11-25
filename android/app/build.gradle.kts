@@ -1,3 +1,6 @@
+import java.net.URI
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +8,34 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+}
+
+/** Lee un archivo .properties de android/ si existe (keystore.properties, local.properties). */
+fun propertiesOf(name: String): Properties = Properties().apply {
+    val file = rootProject.file(name)
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+val keystoreProps = propertiesOf("keystore.properties")
+val localProps = propertiesOf("local.properties")
+
+// Dirección de la API en release, por orden: -PapiBaseUrl=…, gv.apiBaseUrl en local.properties
+// o en keystore.properties, y si no, el servicio de render.yaml.
+val releaseApiBaseUrl: String = (
+    providers.gradleProperty("apiBaseUrl").orNull
+        ?: localProps.getProperty("gv.apiBaseUrl")
+        ?: keystoreProps.getProperty("gv.apiBaseUrl")
+        ?: "https://gymvisual-api.onrender.com/api/v1/"
+    ).trim().let { if (it.endsWith("/")) it else "$it/" }
+
+// Un APK de release no debe hablar en claro con un servidor real: http solo hacia el propio
+// teléfono o el ordenador del emulador (lo mismo que permite network_security_config de release).
+run {
+    val uri = URI(releaseApiBaseUrl)
+    val local = uri.host in setOf("127.0.0.1", "10.0.2.2")
+    require(uri.scheme == "https" || (uri.scheme == "http" && local)) {
+        "apiBaseUrl debe ser https:// (o http://127.0.0.1 / http://10.0.2.2 para pruebas): $releaseApiBaseUrl"
+    }
 }
 
 android {
@@ -24,10 +55,27 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8000/api/v1/\"")
     }
 
+    // Firma de release con android/keystore.properties (no está en git). Si falta, el APK
+    // de release se genera sin firmar en lugar de fallar.
+    val hasKeystore = keystoreProps.getProperty("storeFile") != null
+    signingConfigs {
+        if (hasKeystore) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
+            if (hasKeystore) signingConfig = signingConfigs.getByName("release")
         }
     }
 

@@ -23,6 +23,7 @@
 <p class="empty">{% if q or estado %}Ningún socio coincide con ese filtro.{% else %}Todavía no hay socios. Comparte el código <strong class="num">{{ gym.codigo }}</strong> para que se inscriban desde la app.{% endif %}</p>
 {% else %}
 <table class="table members">
+  <caption class="sr-only">Socios del gimnasio</caption>
   <thead>
     <tr><th>Socio</th><th>Entrenador</th><th>Plan</th><th>Adherencia</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
   </thead>
@@ -39,7 +40,7 @@
       <td class="{{ 'dim' if r.plan else 'warn' }}">{{ r.plan.nombre if r.plan else "Sin plan" }}</td>
       <td>
         {% if r.adherence is not none %}
-        <span class="adh"><span class="num">{{ r.adherence }} %</span><span class="meter"><span class="{{ 'low' if r.adherence < 70 }}" style="width: {{ r.adherence }}%"></span></span></span>
+        <span class="adh"><span class="num">{{ r.adherence }} %</span><span class="meter" aria-hidden="true"><span class="{{ 'low' if r.adherence < 70 }}" style="width: {{ r.adherence }}%"></span></span></span>
         {% else %}<span class="muted">—</span>{% endif %}
       </td>
       <td><span class="state state-{{ r.status }}">{{ states[r.status] | replace("Activos", "Activo") }}</span></td>

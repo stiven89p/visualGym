@@ -40,7 +40,7 @@
       </span>
       <span class="{{ 'plan-name' if m.plan else 'warn' }}">{{ m.plan.nombre if m.plan else "Sin plan" }}</span>
       {% if m.adherence is not none %}
-      <span class="adh"><span class="num">{{ m.adherence }} %</span><span class="meter"><span class="{{ 'low' if m.adherence < 70 }}" style="width: {{ m.adherence }}%"></span></span></span>
+      <span class="adh"><span class="num">{{ m.adherence }} %</span><span class="meter" aria-hidden="true"><span class="{{ 'low' if m.adherence < 70 }}" style="width: {{ m.adherence }}%"></span></span></span>
       {% else %}<span class="muted">—</span>{% endif %}
     </a>
     {% endfor %}

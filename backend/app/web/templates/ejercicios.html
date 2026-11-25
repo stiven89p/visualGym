@@ -67,7 +67,7 @@
       <span class="tag">{{ e.equipo }}</span>
       <form method="post" action="/panel/ejercicios/{{ e.id }}/borrar">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button class="link-btn" type="submit" hx-confirm="¿Borrar «{{ e.nombre }}» de la biblioteca?">Borrar</button>
+        <button class="link-btn" type="submit" aria-label="Borrar {{ e.nombre }}" hx-confirm="¿Borrar «{{ e.nombre }}» de la biblioteca?">Borrar</button>
       </form>
     </div>
   </div>

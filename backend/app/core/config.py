@@ -2,10 +2,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-secret-change-me-solo-para-desarrollo"
+ASYNC_DRIVER = "postgresql+asyncpg://"
+# Esquemas que dan los servicios administrados (Render, Railway, Heroku) sin driver asíncrono.
+_PLAIN_POSTGRES = ("postgres://", "postgresql://")
 
 
 class Settings(BaseSettings):
@@ -21,6 +24,15 @@ class Settings(BaseSettings):
     timezone: str = "America/Bogota"
     # Carpeta de los archivos subidos (logos); se sirven en /media.
     media_dir: Path = Path("media")
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_asyncpg(cls, url: str) -> str:
+        """`postgres://…` o `postgresql://…` pasan a `postgresql+asyncpg://…`, que usa la app."""
+        for prefix in _PLAIN_POSTGRES:
+            if url.startswith(prefix):
+                return ASYNC_DRIVER + url.removeprefix(prefix)
+        return url
 
     @property
     def is_production(self) -> bool:

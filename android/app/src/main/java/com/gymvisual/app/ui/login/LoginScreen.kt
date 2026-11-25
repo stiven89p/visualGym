@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -57,7 +59,7 @@ fun LoginScreen(
             Spacer(Modifier.height(36.dp))
             GymLogo(gym)
             Spacer(Modifier.height(24.dp))
-            Text(gym?.nombre ?: "GYMVISUAL", style = MaterialTheme.typography.headlineLarge)
+            Text(gym?.nombre ?: "GYMVISUAL", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(10.dp))
             Text(
                 "Entra con tu cuenta para ver tu rutina.",
@@ -88,7 +90,7 @@ fun LoginScreen(
                 SubmitButton("Entrar", loading = state.loading, onClick = viewModel::submit)
                 TextButton(
                     onClick = onCreateAccount,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 44.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
                 ) {
                     Text("Tengo un código de mi gimnasio", color = MaterialTheme.colorScheme.onBackground)
                 }

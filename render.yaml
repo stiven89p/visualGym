@@ -1,0 +1,46 @@
+# Blueprint de Render para GYMVISUAL: la API (con el panel) y su base PostgreSQL.
+# Uso: en Render, New > Blueprint y elegir este repositorio. Detalles en docs/DESPLIEGUE.md.
+
+services:
+  - type: web
+    name: gymvisual-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # "free" sirve para probar, pero no admite discos: los logos subidos se pierden en cada
+    # despliegue o reinicio. Para conservarlos, cambiar a "starter" y quitar el comentario
+    # del bloque "disk" de abajo.
+    plan: free
+    region: oregon
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    # Solo se redespliega cuando cambia el backend (no por cambios en android/ o docs/).
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: GV_ENVIRONMENT
+        value: production
+      - key: GV_SECRET_KEY
+        generateValue: true # Render genera una clave aleatoria larga y la conserva
+      - key: GV_DATABASE_URL
+        fromDatabase:
+          name: gymvisual-db
+          property: connectionString # postgresql://…; la app lo pasa a postgresql+asyncpg://
+      - key: GV_TIMEZONE
+        value: America/Bogota
+      - key: GV_MEDIA_DIR
+        value: /srv/media
+    # disk:
+    #   name: media
+    #   mountPath: /srv/media
+    #   sizeGB: 1
+
+databases:
+  - name: gymvisual-db
+    databaseName: gymvisual
+    user: gymvisual
+    # La base gratuita de Render caduca a los 30 días; para uso real, un plan de pago.
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"

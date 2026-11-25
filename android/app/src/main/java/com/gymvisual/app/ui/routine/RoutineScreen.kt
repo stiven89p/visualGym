@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -80,12 +82,12 @@ private fun NoPlan(onClose: () -> Unit) {
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Text("Todavía no tienes rutina", style = MaterialTheme.typography.headlineMedium)
+        Text("Todavía no tienes rutina", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text(
             "Cuando tu entrenador te asigne un plan, aparecerá aquí. Necesitas conexión la primera vez para descargarlo.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp)) {
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) {
             Text("Volver a Hoy")
         }
     }
@@ -119,7 +121,8 @@ private fun Working(state: RoutineUi, online: Boolean, vm: RoutineViewModel, onC
             }
 
             // Progreso por ejercicio
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Decorativa: la barra superior ya dice "n de m"; ocultarla evita leer cada barra.
+            Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 state.exercises.forEachIndexed { j, e ->
                     val fraction = when {
                         j < state.index -> 1f
@@ -204,14 +207,18 @@ private fun Working(state: RoutineUi, online: Boolean, vm: RoutineViewModel, onC
                     val active = j == cur
                     val unit = if (ex.target.isTime) " s" else ""
                     val weight = if (ex.bodyweight && s.kg == 0.0) "Peso corporal" else "${formatKg(s.kg)} kg"
+                    val status = if (s.done) "hecha" else if (active) "la siguiente" else "pendiente"
+                    val reps = if (ex.target.isTime) spokenDuration(s.reps) else "${s.reps} repeticiones"
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .clearAndSetSemantics { contentDescription = "Serie ${j + 1}: $weight, $reps, $status" }
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (active) MaterialTheme.colorScheme.surfaceVariant else if (s.done) MaterialTheme.colorScheme.surface else Color.Transparent)
                             .border(1.dp, if (active) accent else if (s.done) Color.Transparent else GvLine, RoundedCornerShape(12.dp))
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Serie ${j + 1}", Modifier.width(64.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Serie ${j + 1}", Modifier.widthIn(min = 64.dp).padding(end = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             "$weight × ${s.reps}$unit",
                             Modifier.weight(1f),
@@ -240,7 +247,7 @@ private fun Working(state: RoutineUi, online: Boolean, vm: RoutineViewModel, onC
             Button(
                 onClick = vm::primary,
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Text(
@@ -261,7 +268,7 @@ private fun OfflineBanner() {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WarnBg)
             .padding(horizontal = 12.dp, vertical = 10.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -282,7 +289,11 @@ private fun Stepper(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(value, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 44.sp)
             Text(unit, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -298,7 +309,7 @@ private fun StepButton(icon: ImageVector, label: String, enabled: Boolean, onCli
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(48.dp).semantics { contentDescription = label },
+        modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
         shape = RoundedCornerShape(12.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, StepBorder),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
@@ -316,22 +327,34 @@ private fun RestTimer(state: RoutineUi, vm: RoutineViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Descanso", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Descanso", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(10.dp))
+            // El lector anuncia el descanso al empezar y luego cada 15 s, no cada segundo.
             Text(
                 "%d:%02d".format(mm, ss),
-                Modifier.weight(1f).semantics { contentDescription = "Descanso: $mm minutos $ss segundos" },
+                Modifier.weight(1f).semantics {
+                    contentDescription = restAnnouncement(state.restLeft)
+                    liveRegion = LiveRegionMode.Polite
+                },
                 fontFamily = SpaceGrotesk,
                 fontWeight = FontWeight.Bold,
                 fontSize = 26.sp,
             )
-            FilledTonalButton(onClick = vm::addRest, shape = RoundedCornerShape(10.dp)) { Text("+15 s") }
+            FilledTonalButton(
+                onClick = vm::addRest,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Añadir 15 segundos de descanso" },
+                shape = RoundedCornerShape(10.dp),
+            ) { Text("+15 s") }
             Spacer(Modifier.width(8.dp))
-            FilledTonalButton(onClick = vm::skipRest, shape = RoundedCornerShape(10.dp)) { Text("Saltar") }
+            FilledTonalButton(
+                onClick = vm::skipRest,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Saltar descanso" },
+                shape = RoundedCornerShape(10.dp),
+            ) { Text("Saltar") }
         }
         LinearProgressIndicator(
             progress = { state.restLeft / state.restMax.toFloat() },
-            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+            modifier = Modifier.clearAndSetSemantics {}.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
             color = MaterialTheme.colorScheme.primary,
             trackColor = Color(0xFF2E343D),
             gapSize = 0.dp,
@@ -377,10 +400,10 @@ private fun Finished(state: RoutineUi, synced: Boolean, onSeeProgress: () -> Uni
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onSeeProgress, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp)) {
+            Button(onClick = onSeeProgress, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) {
                 Text("Ver mi progreso")
             }
-            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp)) {
+            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) {
                 Text("Volver a Hoy", color = MaterialTheme.colorScheme.onSurface)
             }
         }
@@ -390,7 +413,8 @@ private fun Finished(state: RoutineUi, synced: Boolean, onSeeProgress: () -> Uni
 @Composable
 private fun Stat(label: String, value: String, unit: String?, modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp)
+            .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
