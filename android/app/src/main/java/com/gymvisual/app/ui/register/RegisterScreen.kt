@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,7 +57,7 @@ fun RegisterScreen(onBackToLogin: () -> Unit, viewModel: RegisterViewModel = hil
                 Spacer(Modifier.height(36.dp))
                 GymLogo(gym)
                 Spacer(Modifier.height(24.dp))
-                Text(gym?.nombre ?: "Crea tu cuenta", style = MaterialTheme.typography.headlineLarge)
+                Text(gym?.nombre ?: "Crea tu cuenta", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     if (gym != null) {
@@ -120,7 +122,7 @@ fun RegisterScreen(onBackToLogin: () -> Unit, viewModel: RegisterViewModel = hil
                     SubmitButton("Crear cuenta", loading = state.loading, onClick = viewModel::submit)
                     TextButton(
                         onClick = onBackToLogin,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 44.dp),
+                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
                     ) {
                         Text("Ya tengo cuenta", color = MaterialTheme.colorScheme.onBackground)
                     }

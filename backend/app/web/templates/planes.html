@@ -67,6 +67,7 @@
 
     {% if selected.ejercicios %}
     <table class="table edit">
+      <caption class="sr-only">Ejercicios del plan {{ selected.nombre }}</caption>
       <thead>
         <tr><th>#</th><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Peso (kg)</th><th><span class="sr-only">Acciones</span></th></tr>
       </thead>
@@ -81,7 +82,7 @@
           <td class="actions">
             <form id="fila-{{ r.id }}" method="post" action="/panel/planes/{{ selected.id }}/ejercicios/{{ r.id }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button class="btn ghost small" type="submit">Guardar</button>
+              <button class="btn ghost small" type="submit" aria-label="Guardar {{ r.exercise.nombre }}">Guardar</button>
             </form>
             <form method="post" action="/panel/planes/{{ selected.id }}/ejercicios/{{ r.id }}/quitar">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

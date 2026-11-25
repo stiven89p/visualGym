@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,8 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -122,9 +125,18 @@ private fun SyncChip(state: TodayUi) {
         !state.online -> "Sin conexión · ${state.pending} por enviar"
         else -> "${state.pending} por enviar"
     }
+    val spoken = when {
+        upToDate -> "Sincronización: al día"
+        !state.online -> "Sin conexión. ${state.pending} registros por enviar"
+        else -> "${state.pending} registros por enviar"
+    }
     val color = if (upToDate) MaterialTheme.colorScheme.primary else GvWarning
     Row(
-        Modifier.clip(RoundedCornerShape(999.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.clip(RoundedCornerShape(999.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 6.dp)
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                liveRegion = LiveRegionMode.Polite
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -152,7 +164,7 @@ private fun RoutineCard(plan: PlanWithExercises, active: Boolean, onStart: () ->
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold),
                     color = onAccent,
                 )
-                Text(plan.plan.nombre, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = onAccent)
+                Text(plan.plan.nombre, Modifier.semantics { heading() }, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = onAccent)
                 Text(
                     "${plan.exercises.size} ejercicios · $minutes min",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
@@ -161,7 +173,7 @@ private fun RoutineCard(plan: PlanWithExercises, active: Boolean, onStart: () ->
             }
             Button(
                 onClick = onStart,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground),
             ) {
@@ -179,7 +191,7 @@ private fun WeekCard(state: TodayUi, target: Int) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Esta semana", Modifier.weight(1f), fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text("Esta semana", Modifier.weight(1f).semantics { heading() }, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             Text("${state.doneThisWeek} de $target sesiones", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -220,12 +232,15 @@ private fun UpNext(plan: PlanWithExercises) {
     val rows = plan.ordered
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Lo que viene hoy", Modifier.weight(1f), fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text("Lo que viene hoy", Modifier.weight(1f).semantics { heading() }, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             Text("${rows.size} ejercicios", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         rows.forEach { r ->
+            val weight = r.pesoObjetivoKg?.let { "${formatKg(it)} kg" } ?: "peso corporal"
+            val spoken = "Ejercicio ${r.orden}: ${r.nombre}, ${r.grupo}, ${r.equipo}. ${r.series} series de ${r.reps}, $weight"
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }
+                    .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -259,19 +274,24 @@ private fun NoPlanCard(state: TodayUi, onRetry: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.refreshFailed) {
-            Text("No se pudo descargar tu plan", style = MaterialTheme.typography.titleLarge)
+            Text("No se pudo descargar tu plan", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(
                 "Revisa tu conexión. Cuando lo descargues una vez, podrás entrenar sin señal.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            Text("Todavía no tienes plan", style = MaterialTheme.typography.titleLarge)
+            Text("Todavía no tienes plan", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(
                 "Tu entrenador te asignará uno desde el panel del gimnasio. Aparecerá aquí.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        OutlinedButton(onClick = onRetry, enabled = !state.refreshing, shape = RoundedCornerShape(12.dp)) {
+        OutlinedButton(
+            onClick = onRetry,
+            enabled = !state.refreshing,
+            modifier = Modifier.heightIn(min = 48.dp),
+            shape = RoundedCornerShape(12.dp),
+        ) {
             Text("Volver a comprobar", color = MaterialTheme.colorScheme.onSurface)
         }
     }

@@ -31,16 +31,17 @@
       <h2 id="asistencia-titulo">Asistencia por día</h2>
       <p class="muted small">socios por día{% if peak %} · pico el {{ day_name(peak.day) }}{% endif %}</p>
     </div>
-    <div class="bars" role="list">
+    <ul class="bars" aria-label="Socios que entrenaron cada día, últimos 7 días">
       {% for d in o.days %}
       {% set is_today = loop.last %}
-      <div class="bar-col" role="listitem" aria-label="{{ day_name(d.day) | capitalize }}: {{ plural(d.members, 'socio', 'socios') }}">
-        <span class="num small">{{ d.members }}</span>
-        <span class="bar {{ 'on' if is_today }}" style="height: {{ (d.members * 160 / top) | round | int + 4 }}px"></span>
-        <span class="small {{ 'strong' if is_today else 'muted' }}">{{ "Hoy" if is_today else day_short(d.day) }}</span>
-      </div>
+      <li class="bar-col">
+        <span class="sr-only">{{ "Hoy, " ~ day_name(d.day) if is_today else day_name(d.day) | capitalize }}: {{ plural(d.members, 'socio', 'socios') }}</span>
+        <span class="num small" aria-hidden="true">{{ d.members }}</span>
+        <span class="bar {{ 'on' if is_today }}" aria-hidden="true" style="height: {{ (d.members * 160 / top) | round | int + 4 }}px"></span>
+        <span class="small {{ 'strong' if is_today else 'muted' }}" aria-hidden="true">{{ "Hoy" if is_today else day_short(d.day) }}</span>
+      </li>
       {% endfor %}
-    </div>
+    </ul>
   </section>
 
   <section class="panel" aria-labelledby="ausentes-titulo">

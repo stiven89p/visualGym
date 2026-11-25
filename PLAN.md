@@ -209,11 +209,11 @@ Notas de lo construido:
 - El código del gimnasio se muestra pero no se puede cambiar.
 
 ### Fase 6 · Cierre (semanas 9–10)
-- [ ] Pruebas de punta a punta con los tres roles.
-- [ ] Revisión de accesibilidad (contraste, tamaños táctiles, lectores de pantalla).
-- [ ] Despliegue de la API (Docker en un VPS o servicio como Railway/Render) con HTTPS.
-- [ ] APK firmado para instalar en teléfonos de prueba.
-- [ ] Manual corto de instalación y de uso.
+- [x] Pruebas de punta a punta con los tres roles.
+- [x] Revisión de accesibilidad (contraste, tamaños táctiles, lectores de pantalla); falta probar con TalkBack en un teléfono.
+- [x] Despliegue de la API (Docker en un VPS o servicio como Railway/Render) con HTTPS (configuración lista; falta conectar la cuenta).
+- [x] APK firmado para instalar en teléfonos de prueba.
+- [x] Manual corto de instalación y de uso.
 
 ## 7. Riesgos
 

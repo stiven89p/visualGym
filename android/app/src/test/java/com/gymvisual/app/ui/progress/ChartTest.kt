@@ -26,4 +26,14 @@ class ChartTest {
     fun noDataNoChart() {
         assertNull(chartOf(listOf(null, null)))
     }
+
+    @Test
+    fun chartDescriptionSummarisesAndListsEachWeek() {
+        assertEquals(
+            "Gráfica de Sentadilla, mejor marca por semana: de 60 kg a 72,5 kg, máximo 75 kg. " +
+                "semana 1, 60 kg; semana 2, sin datos; semana 3, 75 kg; semana 4, 72,5 kg.",
+            chartDescription("Sentadilla", listOf(60.0, null, 75.0, 72.5)),
+        )
+        assertEquals("Remo: sin series con peso en estas semanas", chartDescription("Remo", listOf(null)))
+    }
 }

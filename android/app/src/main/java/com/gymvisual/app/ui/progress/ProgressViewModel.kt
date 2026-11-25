@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gymvisual.app.data.ProgressRepository
 import com.gymvisual.app.data.remote.ProgressDto
+import com.gymvisual.app.ui.routine.formatKg
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,18 @@ fun chartOf(values: List<Double?>): Chart? {
         v?.let { (i / last.toFloat()) to ((it - low) / (high - low)).toFloat() }
     }
     return Chart(points, low, high)
+}
+
+/**
+ * Descripción textual de la gráfica de mejor marca, para lectores de pantalla:
+ * el resumen (de cuánto a cuánto) y luego el dato de cada semana.
+ */
+fun chartDescription(nombre: String, values: List<Double?>): String {
+    val known = values.filterNotNull()
+    if (known.isEmpty()) return "$nombre: sin series con peso en estas semanas"
+    val weeks = values.mapIndexed { i, v -> "semana ${i + 1}, ${v?.let { "${formatKg(it)} kg" } ?: "sin datos"}" }
+    return "Gráfica de $nombre, mejor marca por semana: de ${formatKg(known.first())} kg a " +
+        "${formatKg(known.last())} kg, máximo ${formatKg(known.max())} kg. " + weeks.joinToString("; ") + "."
 }
 
 @HiltViewModel

@@ -57,6 +57,20 @@ def on_accent(color: str | None) -> str:
     return APP_BG if contrast(c, APP_BG) >= contrast(c, LIGHT_TEXT) else LIGHT_TEXT
 
 
+PANEL_SURFACE = "#1C2026"  # fondo más claro del panel donde aparece texto en el color del acento
+PANEL_TEXT = "#F3F5F7"
+MIN_TEXT_CONTRAST = 4.5  # texto normal (WCAG 1.4.3, nivel AA)
+
+
+def accent_text(color: str | None) -> str:
+    """Acento para texto, iconos y el anillo de foco sobre los fondos oscuros del panel.
+
+    Si el gimnasio eligió un color que apenas se ve sobre el fondo, se usa el texto claro.
+    """
+    c = accent(color)
+    return c if contrast(c, PANEL_SURFACE) >= MIN_TEXT_CONTRAST else PANEL_TEXT
+
+
 def peso(kg: Decimal | None) -> str:
     """`62,5 kg`, o `Peso corporal` si no hay peso objetivo."""
     if kg is None:
@@ -74,6 +88,7 @@ def plural(n: int, singular: str, plural_form: str) -> str:
 
 templates.env.filters["accent"] = accent
 templates.env.filters["on_accent"] = on_accent
+templates.env.filters["accent_text"] = accent_text
 templates.env.filters["peso"] = peso
 templates.env.filters["peso_input"] = peso_input
 templates.env.globals["plural"] = plural

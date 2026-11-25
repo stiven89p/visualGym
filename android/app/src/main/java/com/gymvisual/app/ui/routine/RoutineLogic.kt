@@ -136,3 +136,24 @@ fun formatKg(kg: Double): String {
 /** "7.250" con punto de miles, como en el diseño. */
 fun formatThousands(value: Double): String =
     "%,d".format(java.util.Locale.GERMANY, value.roundToInt())
+
+/** Duración para lectores de pantalla: "1 minuto 30 segundos", "45 segundos", "2 minutos". */
+fun spokenDuration(seconds: Int): String {
+    val s = seconds.coerceAtLeast(0)
+    val mm = s / 60
+    val ss = s % 60
+    val parts = buildList {
+        if (mm > 0) add(if (mm == 1) "1 minuto" else "$mm minutos")
+        if (ss > 0 || mm == 0) add(if (ss == 1) "1 segundo" else "$ss segundos")
+    }
+    return parts.joinToString(" ")
+}
+
+/**
+ * Lo que anuncia el lector de pantalla durante el descanso. Cambia solo cada 15 s
+ * (y en los 5 últimos), para avisar sin leer el cronómetro cada segundo.
+ */
+fun restAnnouncement(restLeft: Int): String {
+    val shown = if (restLeft <= 5) restLeft else ((restLeft + 14) / 15) * 15
+    return "Descanso: quedan ${spokenDuration(shown)}"
+}
