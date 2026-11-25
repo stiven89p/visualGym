@@ -31,6 +31,32 @@ def accent(color: str | None) -> str:
     return color if color and _HEX_COLOR.fullmatch(color) else DEFAULT_ACCENT
 
 
+APP_BG = "#0C0E11"  # fondo de la app y texto oscuro sobre el acento
+LIGHT_TEXT = "#FFFFFF"
+MIN_ACCENT_CONTRAST = 3.0  # mínimo para botones e iconos (WCAG 1.4.11)
+
+
+def _luminance(color: str) -> float:
+    """Luminancia relativa de un `#RRGGBB` (WCAG 2)."""
+    channels = []
+    for i in (1, 3, 5):
+        c = int(color[i : i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    r, g, b = channels
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    la, lb = sorted((_luminance(accent(a)), _luminance(accent(b))), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def on_accent(color: str | None) -> str:
+    """Texto legible sobre el acento: oscuro como el fondo de la app, o blanco."""
+    c = accent(color)
+    return APP_BG if contrast(c, APP_BG) >= contrast(c, LIGHT_TEXT) else LIGHT_TEXT
+
+
 def peso(kg: Decimal | None) -> str:
     """`62,5 kg`, o `Peso corporal` si no hay peso objetivo."""
     if kg is None:
@@ -47,6 +73,7 @@ def plural(n: int, singular: str, plural_form: str) -> str:
 
 
 templates.env.filters["accent"] = accent
+templates.env.filters["on_accent"] = on_accent
 templates.env.filters["peso"] = peso
 templates.env.filters["peso_input"] = peso_input
 templates.env.globals["plural"] = plural

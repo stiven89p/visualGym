@@ -21,11 +21,15 @@ services:
       GV_DATABASE_URL: postgresql+asyncpg://gymvisual:gymvisual@db:5432/gymvisual
       GV_SECRET_KEY: dev-secret-change-me-solo-para-desarrollo
       GV_ENVIRONMENT: development
+      GV_MEDIA_DIR: /srv/media
     ports:
       - "8000:8000"
+    volumes:
+      - media:/srv/media  # logos subidos desde el panel
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   pgdata:
+  media:

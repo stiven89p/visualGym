@@ -19,8 +19,9 @@ import kotlinx.serialization.json.Json
 private val Context.sessionDataStore by preferencesDataStore(name = "session")
 
 /**
- * Lo que la app recuerda de la sesión: los tokens (cifrados), el perfil del socio
- * y la marca del último gimnasio, para pintar el inicio de sesión con sus colores.
+ * Lo que la app recuerda de la sesión: los tokens (cifrados), el perfil del socio,
+ * la marca de su gimnasio (para pintarla sin conexión y al abrir la app sin parpadeo)
+ * y la del último gimnasio, para pintar el inicio de sesión con sus colores.
  */
 @Singleton
 class SessionStore @Inject constructor(
@@ -34,6 +35,10 @@ class SessionStore @Inject constructor(
     @Volatile private var tokensLoaded = false
 
     val profile: Flow<Me?> = store.data.map { prefs -> prefs[PROFILE]?.let { decode<Me>(it) } }
+
+    /** Marca del gimnasio del socio con sesión iniciada (`GET /gym/branding`). */
+    val branding: Flow<GymBranding?> =
+        store.data.map { prefs -> prefs[BRANDING]?.let { decode<GymBranding>(it) } }
 
     val lastGym: Flow<GymBranding?> =
         store.data.map { prefs -> prefs[LAST_GYM]?.let { decode<GymBranding>(it) } }
@@ -54,18 +59,33 @@ class SessionStore @Inject constructor(
         tokensLoaded = true
     }
 
+    /** Si la sesión se cerró mientras llegaba la respuesta, no se guarda nada. */
     suspend fun saveProfile(me: Me) {
         store.edit {
+            if (it[TOKENS] == null) return@edit
             it[PROFILE] = json.encodeToString(me)
+            it[BRANDING] = json.encodeToString(me.gym)
             it[LAST_GYM] = json.encodeToString(me.gym)
         }
     }
 
-    /** Cierra la sesión en el teléfono. La marca del último gimnasio se conserva. */
+    suspend fun saveBranding(branding: GymBranding) {
+        store.edit {
+            if (it[TOKENS] == null) return@edit
+            it[BRANDING] = json.encodeToString(branding)
+            it[LAST_GYM] = json.encodeToString(branding)
+        }
+    }
+
+    /**
+     * Cierra la sesión en el teléfono y borra la marca del gimnasio. La del último gimnasio
+     * se conserva para que el inicio de sesión salga con sus colores.
+     */
     suspend fun clear() {
         store.edit {
             it.remove(TOKENS)
             it.remove(PROFILE)
+            it.remove(BRANDING)
         }
         cachedTokens = null
         tokensLoaded = true
@@ -82,6 +102,7 @@ class SessionStore @Inject constructor(
     private companion object {
         val TOKENS = stringPreferencesKey("tokens")
         val PROFILE = stringPreferencesKey("profile")
+        val BRANDING = stringPreferencesKey("branding")
         val LAST_GYM = stringPreferencesKey("last_gym")
     }
 }

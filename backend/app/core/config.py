@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import model_validator
@@ -18,6 +19,8 @@ class Settings(BaseSettings):
     secret_key: str = DEV_SECRET
     # Zona horaria del gimnasio: con ella el panel decide qué es «hoy» y cada día de la semana.
     timezone: str = "America/Bogota"
+    # Carpeta de los archivos subidos (logos); se sirven en /media.
+    media_dir: Path = Path("media")
 
     @property
     def is_production(self) -> bool:

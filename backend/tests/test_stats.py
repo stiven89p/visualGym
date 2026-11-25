@@ -212,7 +212,8 @@ async def test_members_endpoint_includes_adherence_and_filters(
 ) -> None:
     laura = await member(db, gym, "laura@example.com")
     await assign(db, gym, plan, laura)
-    await train(db, laura, 1, plan=plan)
+    # La API cuenta desde la hora real, no desde NOW: la sesión es de ayer de verdad.
+    await train(db, laura, 1 - (datetime.now(UTC) - NOW) / timedelta(days=1), plan=plan)
     headers = await login(client, trainer.email)
     socios = (await client.get("/api/v1/members", headers=headers)).json()
     assert socios[0]["estado"] == "active"

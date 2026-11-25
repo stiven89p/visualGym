@@ -12,9 +12,11 @@ import com.gymvisual.app.data.remote.RefreshRequest
 import com.gymvisual.app.data.remote.RegisterRequest
 import com.gymvisual.app.data.remote.TokenPair
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.HttpException
@@ -40,6 +42,9 @@ class AuthRepository @Inject constructor(
     /** Perfil del socio con sesión iniciada, o null si no hay sesión. */
     val profile: Flow<Me?> = store.profile
     val lastGym: Flow<GymBranding?> = store.lastGym
+
+    /** Marca guardada del gimnasio del socio; sirve sin conexión. */
+    val branding: Flow<GymBranding?> = store.branding
 
     suspend fun login(email: String, password: String): AuthResult =
         startSession { authApi.login(LoginRequest(email.trim(), password)) }
@@ -75,6 +80,28 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    private val brandingInFlight = AtomicBoolean(false)
+
+    /**
+     * Vuelve a pedir la marca del gimnasio. Si falla, se sigue con la guardada. Si ya hay
+     * una petición en curso (al abrir la app la piden la sesión y Hoy), no se repite.
+     */
+    suspend fun refreshBranding() {
+        if (store.tokens() == null || !brandingInFlight.compareAndSet(false, true)) return
+        try {
+            store.saveBranding(gymApi.branding())
+        } catch (_: IOException) {
+            // Sin conexión: se sigue con la marca guardada.
+        } catch (e: HttpException) {
+            // Si la sesión caducó, TokenAuthenticator ya la borró.
+            Log.w(TAG, "No se pudo descargar la marca del gimnasio: ${e.code()}")
+        } catch (e: SerializationException) {
+            Log.w(TAG, "Marca del gimnasio con un formato inesperado", e)
+        } finally {
+            brandingInFlight.set(false)
+        }
+    }
+
     suspend fun logout() {
         val tokens = store.tokens()
         store.clear()
@@ -87,6 +114,7 @@ class AuthRepository @Inject constructor(
     private suspend fun startSession(request: suspend () -> TokenPair): AuthResult = try {
         store.saveTokens(request())
         store.saveProfile(gymApi.me())
+        refreshBranding()
         AuthResult.Ok
     } catch (e: HttpException) {
         store.clear()
