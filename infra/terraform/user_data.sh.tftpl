@@ -1,0 +1,67 @@
+#!/bin/bash
+# Arranque de un nodo de la API de GYMVISUAL (cloud-init lo ejecuta una vez, como root).
+# Plantilla de Terraform: lo que va entre $${...} lo rellena Terraform; las variables de bash van
+# sin llaves ($VAR) para no confundirlas.
+set -euo pipefail
+exec > >(tee -a /var/log/gymvisual-user-data.log) 2>&1
+echo "== GYMVISUAL user_data $(date -Is)"
+
+dnf install -y docker
+systemctl enable --now docker
+
+# Identidad del nodo desde IMDSv2 (la API la devuelve en /api/v1/health).
+TOKEN=$(curl -sS -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+imds() { curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169.254/latest/meta-data/$1"; }
+INSTANCE_ID=$(imds instance-id)
+AZ=$(imds placement/availability-zone)
+echo "Nodo $INSTANCE_ID en $AZ"
+
+# Secretos con el rol de la instancia (sin llaves en disco ni en la plantilla).
+secret() { aws secretsmanager get-secret-value --region ${region} --secret-id "$1" --query SecretString --output text; }
+DB_SECRET=$(secret '${db_secret_arn}')
+DB_USER=$(printf '%s' "$DB_SECRET" | python3 -c 'import json, sys; print(json.load(sys.stdin)["username"])')
+# La contraseña la genera RDS y puede traer @ : / %: va codificada en la URL.
+DB_PASS=$(printf '%s' "$DB_SECRET" | python3 -c 'import json, sys, urllib.parse; print(urllib.parse.quote(json.load(sys.stdin)["password"], safe=""))')
+SECRET_KEY=$(secret '${secret_key_arn}')
+
+install -d -m 700 /etc/gymvisual
+umask 077
+cat > /etc/gymvisual/api.env <<ENV
+GV_ENVIRONMENT=production
+GV_SECRET_KEY=$SECRET_KEY
+GV_DATABASE_URL=postgresql+asyncpg://$DB_USER:$DB_PASS@${db_host}:${db_port}/${db_name}
+GV_DATABASE_SSL=require
+GV_S3_BUCKET=${bucket}
+GV_S3_PREFIX=${s3_prefix}
+GV_INSTANCE_ID=$INSTANCE_ID
+GV_AZ=$AZ
+GV_TIMEZONE=${timezone}
+AWS_REGION=${region}
+AWS_DEFAULT_REGION=${region}
+ENV
+umask 022
+unset DB_SECRET DB_PASS SECRET_KEY
+
+# Imagen desde ECR (con reintentos: el NAT o el rol pueden tardar unos segundos en estar listos).
+for i in $(seq 1 10); do
+  if aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry} \
+    && docker pull ${image}; then
+    break
+  fi
+  echo "Reintento $i de la descarga de la imagen"
+  sleep 15
+done
+
+# Al arrancar, el contenedor aplica las migraciones (con advisory lock: un solo nodo migra) y
+# levanta uvicorn en el 8000. Los registros van a CloudWatch Logs, un stream por instancia.
+docker rm -f gymvisual-api 2>/dev/null || true
+docker run -d --name gymvisual-api --restart always \
+  -p 8000:8000 \
+  --env-file /etc/gymvisual/api.env \
+  --log-driver awslogs \
+  --log-opt awslogs-region=${region} \
+  --log-opt awslogs-group=${log_group} \
+  --log-opt awslogs-stream="$INSTANCE_ID" \
+  ${image}
+
+echo "== GYMVISUAL listo $(date -Is)"

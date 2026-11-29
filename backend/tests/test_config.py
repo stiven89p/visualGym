@@ -51,3 +51,27 @@ def test_production_reads_render_variables(monkeypatch: pytest.MonkeyPatch) -> N
 def test_production_is_not_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GV_ENVIRONMENT", raising=False)
     assert not Settings(_env_file=None).is_production  # type: ignore[call-arg]
+
+
+def test_database_ssl_only_for_postgres(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GV_DATABASE_SSL", "require")
+    pg = Settings(database_url="postgresql://u:p@rds.amazonaws.com/gymvisual", _env_file=None)  # type: ignore[call-arg]
+    assert pg.database_connect_args == {"ssl": "require"}
+    lite = Settings(database_url="sqlite+aiosqlite:///:memory:", _env_file=None)  # type: ignore[call-arg]
+    assert lite.database_connect_args == {}
+    monkeypatch.delenv("GV_DATABASE_SSL")
+    assert (
+        Settings(database_url="postgresql://u:p@h/db", _env_file=None).database_connect_args == {}
+    )  # type: ignore[call-arg]
+
+
+def test_aws_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var, value in {
+        "GV_S3_BUCKET": "gymvisual-logos-1",
+        "GV_INSTANCE_ID": "i-0abc",
+        "GV_AZ": "us-east-1a",
+    }.items():
+        monkeypatch.setenv(var, value)
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert (settings.s3_bucket, settings.s3_prefix) == ("gymvisual-logos-1", "logos/")
+    assert (settings.instance_id, settings.az) == ("i-0abc", "us-east-1a")

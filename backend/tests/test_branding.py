@@ -2,13 +2,17 @@
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
+import boto3
 import pytest
 from httpx import AsyncClient
+from moto import mock_aws
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.models import Gym, Role
+from app.services import gyms
 from app.web.render import on_accent
 from app.web.session import CSRF_COOKIE
 from tests.conftest import login, make_user
@@ -241,3 +245,114 @@ def test_on_accent_picks_readable_text() -> None:
     assert on_accent("#C6F24E") == "#0C0E11"
     assert on_accent("#FFB347") == "#0C0E11"
     assert on_accent("#1A237E") == "#FFFFFF"
+
+
+# --- Modo S3 (varios nodos): GV_S3_BUCKET ----------------------------------------
+
+BUCKET = "gymvisual-logos-test"
+
+
+@pytest.fixture
+def s3(media: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    """Bucket falso de moto; la app lo usa porque GV_S3_BUCKET está definido."""
+    for var, value in {
+        "AWS_ACCESS_KEY_ID": "testing",
+        "AWS_SECRET_ACCESS_KEY": "testing",
+        "AWS_DEFAULT_REGION": "us-east-1",
+    }.items():
+        monkeypatch.setenv(var, value)
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    with mock_aws():
+        gyms.s3_client.cache_clear()
+        client = boto3.client("s3", region_name="us-east-1")
+        client.create_bucket(Bucket=BUCKET)
+        monkeypatch.setattr(get_settings(), "s3_bucket", BUCKET)
+        yield client
+    gyms.s3_client.cache_clear()
+
+
+def keys(s3: Any) -> list[str]:
+    return [o["Key"] for o in s3.list_objects_v2(Bucket=BUCKET).get("Contents", [])]
+
+
+async def test_s3_logo_is_stored_in_bucket_and_served(
+    admin_panel: AsyncClient, client: AsyncClient, db: AsyncSession, gym: Gym, media: Path, s3: Any
+) -> None:
+    assert await save(admin_panel, logo=PNG) == "Marca guardada."
+    await db.refresh(gym)
+    url = gym.logo_url
+    assert url is not None
+    # El contrato de la URL no cambia: la app Android no se entera del cambio de almacén.
+    assert url.startswith(f"/media/logos/{gym.id}-") and url.endswith(".png")
+    name = url.rsplit("/", 1)[1]
+
+    assert keys(s3) == [f"logos/{name}"]
+    head = s3.head_object(Bucket=BUCKET, Key=f"logos/{name}")
+    assert head["ContentType"] == "image/png"
+    assert not (media / "logos").exists()  # nada en disco local
+
+    served = await client.get(url)
+    assert served.status_code == 200
+    assert served.content == PNG
+    assert served.headers["content-type"] == "image/png"
+    assert served.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+async def test_s3_replacing_and_removing_logo_deletes_old_objects(
+    admin_panel: AsyncClient, client: AsyncClient, db: AsyncSession, gym: Gym, s3: Any
+) -> None:
+    await save(admin_panel, logo=PNG)
+    await db.refresh(gym)
+    first = gym.logo_url
+    assert first is not None
+
+    await save(admin_panel, logo=JPEG)
+    await db.refresh(gym)
+    second = gym.logo_url
+    assert second is not None and second.endswith(".jpg")
+    assert keys(s3) == [f"logos/{second.rsplit('/', 1)[1]}"]
+    assert (await client.get(first)).status_code == 404
+    jpg = await client.get(second)
+    assert jpg.content == JPEG and jpg.headers["content-type"] == "image/jpeg"
+
+    assert await save(admin_panel, quitar=True) == "Marca guardada."
+    await db.refresh(gym)
+    assert gym.logo_url is None
+    assert keys(s3) == []
+
+
+async def test_s3_custom_prefix(
+    admin_panel: AsyncClient,
+    client: AsyncClient,
+    db: AsyncSession,
+    gym: Gym,
+    s3: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "s3_prefix", "media/marca/")
+    await save(admin_panel, logo=PNG)
+    await db.refresh(gym)
+    assert gym.logo_url is not None
+    name = gym.logo_url.rsplit("/", 1)[1]
+    assert keys(s3) == [f"media/marca/{name}"]
+    assert (await client.get(gym.logo_url)).content == PNG
+
+
+async def test_s3_media_rejects_unknown_or_invalid_names(client: AsyncClient, s3: Any) -> None:
+    s3.put_object(Bucket=BUCKET, Key="logos/otro.txt", Body=b"secreto")
+    missing = f"/media/logos/{'0' * 8}-{'0' * 4}-{'0' * 4}-{'0' * 4}-{'0' * 12}-{'a' * 12}.png"
+    assert (await client.get(missing)).status_code == 404
+    assert (await client.get("/media/logos/otro.txt")).status_code == 404
+    assert (await client.get("/media/logos/../logos/otro.txt")).status_code == 404
+    assert (await client.get("/media/otra/cosa.png")).status_code == 404
+    assert (await client.post(missing)).status_code == 405
+
+
+async def test_without_bucket_logos_stay_on_disk(
+    admin_panel: AsyncClient, db: AsyncSession, gym: Gym, media: Path
+) -> None:
+    assert get_settings().s3_bucket is None
+    await save(admin_panel, logo=PNG)
+    await db.refresh(gym)
+    assert gym.logo_url is not None
+    assert (media / "logos" / gym.logo_url.rsplit("/", 1)[1]).read_bytes() == PNG

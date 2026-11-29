@@ -1,0 +1,7 @@
+# Copiar a terraform.tfvars (ignorado por git) y ajustar.
+# image_tag lo pasa infra/deploy.sh; solo hace falta aquí si se ejecuta terraform a mano.
+
+# alert_email = "equipo@example.com"   # alarmas (SNS) y Budget; hay que confirmar el correo de AWS
+# enable_waf  = false
+# db_multi_az = false
+# image_tag   = "abc1234"

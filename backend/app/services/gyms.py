@@ -3,7 +3,10 @@ import hashlib
 import re
 import secrets
 import uuid
+from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,16 +82,23 @@ def image_extension(data: bytes) -> str | None:
     return None
 
 
+CONTENT_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+# El nombre del archivo lleva el resumen del contenido: si cambia el logo, cambia la URL, así que
+# la caché (CloudFront, la app) puede guardarlo sin fecha de caducidad práctica.
+LOGO_CACHE_CONTROL = "public, max-age=31536000, immutable"
+
+
 def logos_dir() -> Path:
     return get_settings().media_dir / LOGOS
 
 
-def _logo_path(url: str | None) -> Path | None:
-    """Archivo de un logo subido por el panel, o None si la URL no es de las nuestras."""
+def _logo_name(url: str | None) -> str | None:
+    """Nombre del archivo de un logo subido por el panel, o None si la URL no es de las nuestras."""
     prefix = f"{MEDIA_URL}/{LOGOS}/"
-    if not url or not url.startswith(prefix) or not _LOGO_NAME.fullmatch(url[len(prefix) :]):
+    if not url or not url.startswith(prefix):
         return None
-    return logos_dir() / url[len(prefix) :]
+    name = url[len(prefix) :]
+    return name if _LOGO_NAME.fullmatch(name) else None
 
 
 def _write_file(path: Path, data: bytes) -> None:
@@ -98,6 +108,81 @@ def _write_file(path: Path, data: bytes) -> None:
 
 def _delete_file(path: Path) -> None:
     path.unlink(missing_ok=True)
+
+
+# --- Logos en S3 (varios nodos) ----------------------------------------------------
+# Con GV_S3_BUCKET los logos se guardan en s3://bucket/<GV_S3_PREFIX><nombre> y /media los lee de
+# ahí: todos los nodos ven el mismo archivo y la URL pública (`/media/logos/...`) no cambia.
+
+
+@lru_cache
+def s3_client() -> Any:
+    """Cliente de S3 con la cadena de credenciales por defecto (en AWS, el rol de la instancia)."""
+    import boto3  # solo hace falta en modo S3
+
+    return boto3.client("s3")
+
+
+def _s3_key(name: str) -> str:
+    return f"{get_settings().s3_prefix}{name}"
+
+
+@dataclass(frozen=True)
+class StoredLogo:
+    data: bytes
+    content_type: str
+
+
+def _s3_put(name: str, data: bytes, ext: str) -> None:
+    s3_client().put_object(
+        Bucket=get_settings().s3_bucket,
+        Key=_s3_key(name),
+        Body=data,
+        ContentType=CONTENT_TYPES[ext],
+        CacheControl=LOGO_CACHE_CONTROL,
+    )
+
+
+def _s3_delete(name: str) -> None:
+    s3_client().delete_object(Bucket=get_settings().s3_bucket, Key=_s3_key(name))
+
+
+def _s3_get(name: str) -> StoredLogo | None:
+    from botocore.exceptions import ClientError
+
+    try:
+        obj = s3_client().get_object(Bucket=get_settings().s3_bucket, Key=_s3_key(name))
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+            return None
+        raise
+    body: bytes = obj["Body"].read()
+    ext = name.rsplit(".", 1)[1]
+    return StoredLogo(body, CONTENT_TYPES.get(ext) or str(obj.get("ContentType")))
+
+
+async def read_logo_from_s3(name: str) -> StoredLogo | None:
+    """Logo guardado en S3, o None si el nombre no es válido o no existe."""
+    if not _LOGO_NAME.fullmatch(name):
+        return None
+    return await asyncio.to_thread(_s3_get, name)
+
+
+async def _store_logo(name: str, data: bytes, ext: str) -> None:
+    if get_settings().s3_bucket:
+        await asyncio.to_thread(_s3_put, name, data, ext)
+    else:
+        await asyncio.to_thread(_write_file, logos_dir() / name, data)
+
+
+async def _remove_logo(url: str | None) -> None:
+    name = _logo_name(url)
+    if name is None:
+        return
+    if get_settings().s3_bucket:
+        await asyncio.to_thread(_s3_delete, name)
+    else:
+        await asyncio.to_thread(_delete_file, logos_dir() / name)
 
 
 async def update_branding(
@@ -124,7 +209,7 @@ async def update_branding(
         if ext is None:
             raise BrandingError("El logo debe ser una imagen PNG, JPEG o WebP")
         name = f"{gym_id}-{hashlib.sha256(logo).hexdigest()[:12]}.{ext}"
-        await asyncio.to_thread(_write_file, logos_dir() / name, logo)
+        await _store_logo(name, logo, ext)
         new_url = f"{MEDIA_URL}/{LOGOS}/{name}"
 
     gym = await db.get(Gym, gym_id)
@@ -139,7 +224,6 @@ async def update_branding(
         gym.logo_url = None
     await db.commit()
 
-    old_path = _logo_path(old_url) if old_url != gym.logo_url else None
-    if old_path is not None:
-        await asyncio.to_thread(_delete_file, old_path)
+    if old_url != gym.logo_url:
+        await _remove_logo(old_url)
     return gym

@@ -32,3 +32,11 @@ Thumbs.db
 # Firma del APK de release (copia de seguridad fuera de git)
 android/keystore/
 android/keystore.properties
+
+# Terraform (estado local con datos sensibles; nunca al repositorio)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
