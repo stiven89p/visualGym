@@ -1,0 +1,15 @@
+# Comandos ejecutados por SSM Session Manager (sin SSH) en cada nodo — 2026-11-29T20:49:30Z
+
+== i-06b9707803f4276e2
+nodo: 10.0.11.26 172.17.0.1
+{"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+logo desde S3: HTTP 200, 4729 bytes
+TCP a RDS (zona a) desde 172.17.0.2 -> 10.0.21.103 puerto 5432 OK
+
+
+== i-05f6b56727237021f
+nodo: 10.0.12.64 172.17.0.1
+{"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+logo desde S3: HTTP 200, 4729 bytes
+TCP a RDS (zona a) desde 172.17.0.2 -> 10.0.21.103 puerto 5432 OK
+

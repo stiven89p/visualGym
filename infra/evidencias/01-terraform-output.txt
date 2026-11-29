@@ -1,0 +1,22 @@
+# 2026-11-29T20:49:46Z
+$ terraform -chdir=terraform output
+
+alb_dns = "gymvisual-alb-1654723534.us-east-1.elb.amazonaws.com"
+asg_name = "gymvisual-api"
+bucket = "gymvisual-logos-2c2a7e847db52225fed7bc0872"
+cloudfront_url = "https://d25c78y6ispauf.cloudfront.net"
+dashboard_url = "https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards/dashboard/gymvisual"
+ecr_repo_url = "690998797518.dkr.ecr.us-east-1.amazonaws.com/gymvisual-api"
+instance_ids = tolist([
+  "i-05f6b56727237021f",
+  "i-06b9707803f4276e2",
+])
+instance_private_ips = tolist([
+  "10.0.12.64",
+  "10.0.11.26",
+])
+log_group = "/gymvisual/api"
+rds_endpoint = "gymvisual-db.cq9yu884w4fq.us-east-1.rds.amazonaws.com:5432"
+rds_secret_arn = "arn:aws:secretsmanager:us-east-1:690998797518:secret:rds!db-7bb7e8c1-297c-4125-9b23-190983614a4b-3FFKhZ"
+region = "us-east-1"
+target_group_arn = "arn:aws:elasticloadbalancing:us-east-1:690998797518:targetgroup/gymvisual-api/9ccd90425ab244a1"

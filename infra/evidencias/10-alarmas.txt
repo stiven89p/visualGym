@@ -1,0 +1,14 @@
+# 2026-11-29T20:50:32Z
+$ aws --region us-east-1 cloudwatch describe-alarms --alarm-name-prefix gymvisual --query MetricAlarms[].{Alarma:AlarmName,Estado:StateValue,Metrica:MetricName,Umbral:Threshold} --output table
+
+------------------------------------------------------------------------------------
+|                                  DescribeAlarms                                  |
++--------------------------------+---------+-----------------------------+---------+
+|             Alarma             | Estado  |           Metrica           | Umbral  |
++--------------------------------+---------+-----------------------------+---------+
+|  gymvisual-alb-5xx-api         |  OK     |  HTTPCode_Target_5XX_Count  |  5.0    |
+|  gymvisual-alb-5xx-balanceador |  OK     |  HTTPCode_ELB_5XX_Count     |  5.0    |
+|  gymvisual-asg-cpu             |  OK     |  CPUUtilization             |  80.0   |
+|  gymvisual-nodos-no-sanos      |  OK     |  UnHealthyHostCount         |  0.0    |
+|  gymvisual-rds-cpu             |  OK     |  CPUUtilization             |  80.0   |
++--------------------------------+---------+-----------------------------+---------+

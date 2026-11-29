@@ -36,7 +36,7 @@ run 01-terraform-output.txt "${TF[@]}" output
 
 run 02-security-groups.txt "${AWS[@]}" ec2 describe-security-groups \
   --filters "Name=vpc-id,Values=$VPC_ID" "Name=tag:Name,Values=sg-alb,sg-api,sg-rds" \
-  --query 'SecurityGroups[].{Nombre:Tags[?Key==`Name`]|[0].Value,Id:GroupId,NombreAWS:GroupName,Descripcion:Description}'
+  --query 'SecurityGroups[].{Nombre:Tags[?Key==`Name`]|[0].Value,Id:GroupId,NombreAWS:GroupName,Descripcion:Description}' \
   --output table
 
 run 03-security-groups-detalle.txt "${AWS[@]}" ec2 describe-security-group-rules \

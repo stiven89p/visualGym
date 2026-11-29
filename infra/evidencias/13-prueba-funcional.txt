@@ -1,0 +1,16 @@
+# Prueba funcional contra https://d25c78y6ispauf.cloudfront.net/api/v1 2026-11-29T20:46:14.226904+00:00
+POST /auth/login (socio) -> 200 (token JWT, expira en 900 s)
+GET /me/plan -> 200 plan: Iniciación (4 ejercicios)
+POST /sync (envío 1, mismo lote) -> 200 {'sesiones': 1, 'series': 3, 'rechazadas': []}
+POST /sync (envío 2, mismo lote) -> 200 {'sesiones': 1, 'series': 3, 'rechazadas': []}
+lectura 1: nodo i-06b9707803f4276e2 (us-east-1a) base=ok -> /me/today sesiones esta semana=1
+lectura 2: nodo i-06b9707803f4276e2 (us-east-1a) base=ok -> /me/today sesiones esta semana=1
+lectura 3: nodo i-05f6b56727237021f (us-east-1b) base=ok -> /me/today sesiones esta semana=1
+lectura 4: nodo i-06b9707803f4276e2 (us-east-1a) base=ok -> /me/today sesiones esta semana=1
+lectura 5: nodo i-05f6b56727237021f (us-east-1b) base=ok -> /me/today sesiones esta semana=1
+lectura 6: nodo i-05f6b56727237021f (us-east-1b) base=ok -> /me/today sesiones esta semana=1
+lectura 7: nodo i-06b9707803f4276e2 (us-east-1a) base=ok -> /me/today sesiones esta semana=1
+lectura 8: nodo i-06b9707803f4276e2 (us-east-1a) base=ok -> /me/today sesiones esta semana=1
+POST /panel/login (admin) -> 200, termina en /panel/resumen
+POST /panel/marca con logo PNG (4729 bytes) -> 200
+GET /gym/branding -> {'nombre': 'Gimnasio Demo', 'logo_url': '/media/logos/6c0be1e5-10a0-4d7e-9ee9-8bb194aa0328-4c5c6a763969.png', 'color_acento': '#C6F24E'}

@@ -1,0 +1,15 @@
+# 2026-11-29T20:49:52Z
+$ aws --region us-east-1 ec2 describe-security-group-rules --filters Name=group-id,Values=sg-0e912f87df37ef4c6,sg-04d91c1f8b9a73513,sg-0b69fcddfbe1f7dd9 --query SecurityGroupRules[].{Grupo:GroupId,Salida:IsEgress,Protocolo:IpProtocol,Desde:FromPort,Hasta:ToPort,CIDR:CidrIpv4,Prefijos:PrefixListId,GrupoRef:ReferencedGroupInfo.GroupId,Descripcion:Description} --output table
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                  DescribeSecurityGroupRules                                                                  |
++-----------+-----------------------------------------+--------+-----------------------+-----------------------+--------+--------------+------------+----------+
+|   CIDR    |               Descripcion               | Desde  |         Grupo         |       GrupoRef        | Hasta  |  Prefijos    | Protocolo  | Salida   |
++-----------+-----------------------------------------+--------+-----------------------+-----------------------+--------+--------------+------------+----------+
+|  None     |  PostgreSQL en RDS                      |  5432  |  sg-0b69fcddfbe1f7dd9 |  sg-04d91c1f8b9a73513 |  5432  |  None        |  tcp       |  True    |
+|  0.0.0.0/0|  HTTPS a servicios de AWS               |  443   |  sg-0b69fcddfbe1f7dd9 |  None                 |  443   |  None        |  tcp       |  True    |
+|  None     |  API desde el ALB                       |  8000  |  sg-0b69fcddfbe1f7dd9 |  sg-0e912f87df37ef4c6 |  8000  |  None        |  tcp       |  False   |
+|  None     |  Peticiones y health checks a la API    |  8000  |  sg-0e912f87df37ef4c6 |  sg-0b69fcddfbe1f7dd9 |  8000  |  None        |  tcp       |  True    |
+|  None     |  HTTP desde los origenes de CloudFront  |  80    |  sg-0e912f87df37ef4c6 |  None                 |  80    |  pl-3b927c52 |  tcp       |  False   |
+|  None     |  PostgreSQL desde la API                |  5432  |  sg-04d91c1f8b9a73513 |  sg-0b69fcddfbe1f7dd9 |  5432  |  None        |  tcp       |  False   |
++-----------+-----------------------------------------+--------+-----------------------+-----------------------+--------+--------------+------------+----------+

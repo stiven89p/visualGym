@@ -1,0 +1,11 @@
+# 2026-11-29T20:49:57Z
+$ aws --region us-east-1 ec2 describe-instances --filters Name=tag:aws:autoscaling:groupName,Values=gymvisual-api Name=instance-state-name,Values=running --query Reservations[].Instances[].{Id:InstanceId,Zona:Placement.AvailabilityZone,Subred:SubnetId,IP:PrivateIpAddress,Tipo:InstanceType,Estado:State.Name,IMDSv2:MetadataOptions.HttpTokens} --output table
+
+--------------------------------------------------------------------------------------------------------------------
+|                                                 DescribeInstances                                                |
++---------+-----------+-------------+----------------------+---------------------------+------------+--------------+
+| Estado  |  IMDSv2   |     IP      |         Id           |          Subred           |   Tipo     |    Zona      |
++---------+-----------+-------------+----------------------+---------------------------+------------+--------------+
+|  running|  required |  10.0.12.64 |  i-05f6b56727237021f |  subnet-0f7262acf72c43820 |  t3.micro  |  us-east-1b  |
+|  running|  required |  10.0.11.26 |  i-06b9707803f4276e2 |  subnet-07751b6fd2f92353c |  t3.micro  |  us-east-1a  |
++---------+-----------+-------------+----------------------+---------------------------+------------+--------------+
