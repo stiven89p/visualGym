@@ -1,0 +1,27 @@
+# 2026-11-29T20:50:04Z
+$ health_loop
+
+ 1  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+ 2  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+ 3  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+ 4  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+ 5  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+ 6  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+ 7  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+ 8  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+ 9  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+10  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+11  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+12  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+13  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+14  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+15  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+16  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+17  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+18  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+19  {"status":"ok","database":"ok","instancia":"i-05f6b56727237021f","zona":"us-east-1b"}
+20  {"status":"ok","database":"ok","instancia":"i-06b9707803f4276e2","zona":"us-east-1a"}
+
+Acceso directo al ALB (debe ser 403, solo se entra por CloudFront):
+000
+(el comando terminó con error 28)

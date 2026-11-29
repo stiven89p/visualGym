@@ -1,0 +1,11 @@
+# 2026-11-29T20:50:02Z
+$ aws --region us-east-1 elbv2 describe-target-health --target-group-arn arn:aws:elasticloadbalancing:us-east-1:690998797518:targetgroup/gymvisual-api/9ccd90425ab244a1 --query TargetHealthDescriptions[].{Instancia:Target.Id,Puerto:Target.Port,Zona:AvailabilityZone,Estado:TargetHealth.State} --output table
+
+------------------------------------------------------
+|                DescribeTargetHealth                |
++---------+-----------------------+---------+--------+
+| Estado  |       Instancia       | Puerto  | Zona   |
++---------+-----------------------+---------+--------+
+|  healthy|  i-06b9707803f4276e2  |  8000   |  None  |
+|  healthy|  i-05f6b56727237021f  |  8000   |  None  |
++---------+-----------------------+---------+--------+

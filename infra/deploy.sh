@@ -36,6 +36,13 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 docker build --platform linux/amd64 -t "$REPO:$IMAGE_TAG" ../backend
 docker push "$REPO:$IMAGE_TAG"
 
+# En una cuenta nueva, el rol de servicio de Auto Scaling se crea con el primer ASG y tarda en
+# propagarse: el ASG falla con "Access denied ... AWSServiceRoleForAutoScaling". Se crea antes.
+if aws iam create-service-linked-role --aws-service-name autoscaling.amazonaws.com >/dev/null 2>&1; then
+  echo "== Rol de servicio de Auto Scaling creado; esperando a que se propague"
+  sleep 20
+fi
+
 echo "== 4/5 terraform apply completo (CloudFront tarda 5-10 minutos)"
 "${TF[@]}" apply -input=false "${APPROVE[@]}" -var "image_tag=$IMAGE_TAG"
 

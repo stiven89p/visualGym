@@ -1,0 +1,15 @@
+# 2026-11-29T20:49:55Z
+$ aws --region us-east-1 ec2 describe-subnets --filters Name=vpc-id,Values=vpc-05239863f0ae1aa0b --query sort_by(Subnets,&CidrBlock)[].{Nombre:Tags[?Key==`Name`]|[0].Value,CIDR:CidrBlock,Zona:AvailabilityZone,Id:SubnetId} --output table
+
+----------------------------------------------------------------------------------
+|                                 DescribeSubnets                                |
++--------------+----------------------------+----------------------+-------------+
+|     CIDR     |            Id              |       Nombre         |    Zona     |
++--------------+----------------------------+----------------------+-------------+
+|  10.0.1.0/24 |  subnet-0c2817469ef54abe3  |  gymvisual-public-a  |  us-east-1a |
+|  10.0.11.0/24|  subnet-07751b6fd2f92353c  |  gymvisual-app-a     |  us-east-1a |
+|  10.0.12.0/24|  subnet-0f7262acf72c43820  |  gymvisual-app-b     |  us-east-1b |
+|  10.0.2.0/24 |  subnet-09179810c11c82788  |  gymvisual-public-b  |  us-east-1b |
+|  10.0.21.0/24|  subnet-0906e41e3cb62228c  |  gymvisual-data-a    |  us-east-1a |
+|  10.0.22.0/24|  subnet-07cff1b73cf4a40e2  |  gymvisual-data-b    |  us-east-1b |
++--------------+----------------------------+----------------------+-------------+

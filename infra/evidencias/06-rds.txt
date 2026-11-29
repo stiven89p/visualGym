@@ -1,0 +1,17 @@
+# 2026-11-29T20:50:00Z
+$ aws --region us-east-1 rds describe-db-instances --db-instance-identifier gymvisual-db --query DBInstances[].{Id:DBInstanceIdentifier,Motor:Engine,Version:EngineVersion,Clase:DBInstanceClass,Zona:AvailabilityZone,MultiAZ:MultiAZ,Cifrado:StorageEncrypted,Publica:PubliclyAccessible,Endpoint:Endpoint.Address,Subredes:DBSubnetGroup.Subnets[].SubnetIdentifier|join(`,`,@)} --output table
+
+-----------------------------------------------------------------------
+|                         DescribeDBInstances                         |
++----------+----------------------------------------------------------+
+|  Cifrado |  True                                                    |
+|  Clase   |  db.t3.micro                                             |
+|  Endpoint|  gymvisual-db.cq9yu884w4fq.us-east-1.rds.amazonaws.com   |
+|  Id      |  gymvisual-db                                            |
+|  Motor   |  postgres                                                |
+|  MultiAZ |  False                                                   |
+|  Publica |  False                                                   |
+|  Subredes|  subnet-0906e41e3cb62228c,subnet-07cff1b73cf4a40e2       |
+|  Version |  16.13                                                   |
+|  Zona    |  us-east-1a                                              |
++----------+----------------------------------------------------------+

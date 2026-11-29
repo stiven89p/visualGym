@@ -1,0 +1,12 @@
+# 2026-11-29T20:49:47Z
+$ aws --region us-east-1 ec2 describe-security-groups --filters Name=vpc-id,Values=vpc-05239863f0ae1aa0b Name=tag:Name,Values=sg-alb,sg-api,sg-rds --query SecurityGroups[].{Nombre:Tags[?Key==`Name`]|[0].Value,Id:GroupId,NombreAWS:GroupName,Descripcion:Description} --output table
+
+----------------------------------------------------------------------------------------------
+|                                   DescribeSecurityGroups                                   |
++-------------------------------------+------------------------+---------+-------------------+
+|             Descripcion             |          Id            | Nombre  |     NombreAWS     |
++-------------------------------------+------------------------+---------+-------------------+
+|  ALB: HTTP 80 solo desde CloudFront |  sg-0e912f87df37ef4c6  |  sg-alb |  gymvisual-sg-alb |
+|  RDS: 5432 solo desde la API        |  sg-04d91c1f8b9a73513  |  sg-rds |  gymvisual-sg-rds |
+|  API: 8000 solo desde el ALB        |  sg-0b69fcddfbe1f7dd9  |  sg-api |  gymvisual-sg-api |
++-------------------------------------+------------------------+---------+-------------------+
