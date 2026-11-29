@@ -1,0 +1,159 @@
+# 2026-11-29T21:11:37Z
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+aws_autoscaling_group.api: Destruction complete after 1m26s
+aws_autoscaling_policy.cpu: Destruction complete after 0s
+aws_budgets_budget.monthly[0]: Destruction complete after 1s
+aws_cloudfront_distribution.main: Destruction complete after 3m13s
+aws_cloudwatch_dashboard.main: Destruction complete after 0s
+aws_cloudwatch_log_group.api: Destruction complete after 1s
+aws_cloudwatch_metric_alarm.alb_elb_5xx: Destruction complete after 1s
+aws_cloudwatch_metric_alarm.alb_target_5xx: Destruction complete after 1s
+aws_cloudwatch_metric_alarm.asg_cpu: Destruction complete after 0s
+aws_cloudwatch_metric_alarm.rds_cpu: Destruction complete after 1s
+aws_cloudwatch_metric_alarm.unhealthy_hosts: Destruction complete after 1s
+aws_db_instance.main: Destruction complete after 1m54s
+...
+Destroy complete! Resources: 68 destroyed.
+
+$ comprobación posterior (cuenta 690998797518, us-east-1)
+Instancias en ejecución:   0
+NAT Gateways activos:      0
+Balanceadores:             0
+Bases RDS:                 0
+IP elásticas:              0
+VPC gymvisual:             0
+Distribuciones CloudFront: 0
+Repositorio ECR:           0

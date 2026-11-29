@@ -1,0 +1,25 @@
+# Costo de la prueba (estimado con precios on-demand de us-east-1, noviembre de 2026)
+
+Recurso                                                 USD/h  Cant.   Total/h
+NAT Gateway (hora)                                     0.0450      1    0.0450
+Application Load Balancer (hora + ~0,3 LCU)            0.0249      1    0.0249
+EC2 t3.micro Linux                                     0.0104      2    0.0208
+RDS PostgreSQL db.t3.micro Single-AZ                   0.0180      1    0.0180
+IPv4 públicas (EIP del NAT + 2 del ALB)                0.0050      3    0.0150
+EBS gp3 8 GB por nodo (0,08 USD/GB-mes)                0.0009      2    0.0018
+Almacenamiento RDS gp3 20 GB (0,115 USD/GB-mes)        0.0032      1    0.0032
+Secrets Manager (2 secretos, 0,40 USD/mes)             0.0005      2    0.0011
+CloudWatch: 5 alarmas + 1 dashboard (prorrateo)        0.0048      1    0.0048
+------------------------------------------------------------------------------
+Total por hora de la arquitectura desplegada                            0.1345
+
+Ensayo 1 (otra cuenta, 773138022841): 29-nov 02:20 a 20:15 UTC: 17.90 h x 0.1345 = 2.41 USD
+Despliegue final (cuenta del equipo, 690998797518): 29-nov 20:31 a 21:15 UTC: 0.75 h x 0.1345 = 0.10 USD
+Total estimado de la prueba: 2.51 USD
+
+Gratis o despreciable en la prueba: CloudFront (nivel gratuito de 1 TB), S3 (< 1 MB), ECR (< 0,2 GB),
+tráfico procesado por el NAT (< 1 GB), CloudWatch Logs (< 50 MB), SSM Session Manager y AWS Budgets (2 presupuestos gratis).
+El cobro en la cuenta del equipo se descuenta de los créditos del plan gratuito (79,92 USD disponibles).
+Cost Explorer publica el costo real con hasta 24 h de retraso; por eso 11-costos-por-etiqueta.txt aún muestra 0 USD.
+Para comparar: la arquitectura de producción del capítulo 4 cuesta 190,20 USD/mes (~0,26 USD/h); la demo usa
+instancias más pequeñas (t3.micro, db.t3.micro), RDS sin Multi-AZ, sin WAF y se destruye al terminar.
