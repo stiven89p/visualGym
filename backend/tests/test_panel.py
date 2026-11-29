@@ -62,3 +62,11 @@ async def test_panel_logout(client: AsyncClient, db: AsyncSession, gym: Gym) -> 
     r = await client.post("/panel/logout", data={"csrf_token": client.cookies[CSRF_COOKIE]})
     assert r.status_code == 303
     assert (await client.get("/panel/")).status_code == 303
+
+
+async def test_panel_urls_use_https_behind_cloudfront(client: AsyncClient) -> None:
+    """CloudFront → ALB llega por HTTP; con CloudFront-Forwarded-Proto los enlaces van en https."""
+    r = await client.get("/panel/login", headers={"CloudFront-Forwarded-Proto": "https"})
+    assert "https://test/panel/static/panel.css" in r.text
+    plain = await client.get("/panel/login")
+    assert "http://test/panel/static/panel.css" in plain.text

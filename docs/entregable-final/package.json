@@ -1,0 +1,7 @@
+{
+  "name": "gymvisual-entregable-final",
+  "private": true,
+  "description": "Genera GYMVISUAL_Entregable_Final.docx",
+  "scripts": { "build": "node generar_docx.js" },
+  "dependencies": { "docx": "9.5.1" }
+}

@@ -16,6 +16,7 @@ dependencies = [
     "python-multipart>=0.0.20",
     "email-validator>=2.2",
     "tzdata>=2025.1",  # zonas horarias en Windows y en imágenes mínimas
+    "boto3>=1.35",  # logos en S3 cuando hay varios nodos (GV_S3_BUCKET)
 ]
 
 [project.optional-dependencies]
@@ -26,6 +27,7 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.28",
     "aiosqlite>=0.20",
+    "moto[s3]>=5.0",
 ]
 
 [build-system]
@@ -47,6 +49,11 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 exclude = ["alembic/"]
+
+[[tool.mypy.overrides]]
+# boto3, botocore y moto no traen tipos.
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

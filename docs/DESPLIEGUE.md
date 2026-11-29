@@ -108,8 +108,8 @@ no hace falta `adb reverse`.
      sobreviven a despliegues y reinicios. Con disco, Render no permite varias instancias ni
      despliegues sin corte (unos segundos fuera de servicio al desplegar).
   2. **Seguir gratis:** asumir que tras cada despliegue el administrador vuelve a subir el logo en
-     **Marca de la app**; mientras tanto la app muestra las iniciales del gimnasio. Una mejora futura
-     sería guardar los logos en un almacenamiento de objetos (S3, Cloudflare R2…) en vez de en disco.
+     **Marca de la app**; mientras tanto la app muestra las iniciales del gimnasio. La API ya sabe
+     guardar los logos en S3 (`GV_S3_BUCKET`, ver la sección de AWS), pero Render no da un bucket.
 
 ## Seguridad en producción
 
@@ -120,3 +120,58 @@ no hace falta `adb reverse`.
   (*Environment → GV_SECRET_KEY → Generate*) y redesplegar.
 - La base solo acepta conexiones con usuario y contraseña; si no se va a usar el seed desde fuera,
   se puede cerrar el acceso externo añadiendo `ipAllowList: []` a la base en `render.yaml`.
+
+## AWS (Terraform)
+
+Despliegue de varios nodos en AWS con infraestructura como código, en [`infra/terraform/`](../infra/terraform/)
+(detalle de cada archivo, costos y decisiones en su [README](../infra/terraform/README.md)).
+**La cuenta es real y cobra (~0,14 USD/hora)**: se crea, se toman evidencias y se destruye.
+
+Topología (dos zonas, us-east-1a y us-east-1b):
+
+| Capa | Subredes | Recursos | Grupo de seguridad |
+|---|---|---|---|
+| Pública | 10.0.1.0/24, 10.0.2.0/24 | ALB, NAT Gateway | `sg-alb`: entrada 80 solo desde CloudFront |
+| App (privada) | 10.0.11.0/24, 10.0.12.0/24 | ASG de 2 a 4 EC2 t3.micro con Docker | `sg-api`: entrada 8000 solo desde `sg-alb` |
+| Datos (privada) | 10.0.21.0/24, 10.0.22.0/24 | RDS PostgreSQL 16 (zona a) | `sg-rds`: entrada 5432 solo desde `sg-api` |
+
+Delante va CloudFront (HTTPS con `*.cloudfront.net`), que añade el encabezado secreto
+`X-Origin-Verify`; el ALB responde 403 a quien no lo traiga. Sin puerto 22: a las instancias se
+entra con SSM Session Manager. Logos en S3, secretos en Secrets Manager, logs en CloudWatch.
+
+### Qué cambia en la API para varios nodos
+
+| Variable | Para qué |
+|---|---|
+| `GV_S3_BUCKET`, `GV_S3_PREFIX` (`logos/`) | Logos en S3 en vez de en disco; `/media/logos/...` los lee de S3 (misma URL, caché larga). Credenciales del rol de la instancia. |
+| `GV_DATABASE_SSL=require` | Conexión cifrada con RDS (`rds.force_ssl=1`). |
+| `GV_INSTANCE_ID`, `GV_AZ` | `/api/v1/health` devuelve `instancia` y `zona`: se ve qué nodo atendió. |
+
+Las migraciones siguen corriendo al arrancar el contenedor, pero con un `pg_advisory_lock`: si dos
+nodos arrancan a la vez, uno migra y el otro espera.
+
+### Pasos (Git Bash, desde la raíz del repositorio)
+
+1. Requisitos: Terraform ≥ 1.6, AWS CLI v2 con credenciales (`aws sts get-caller-identity`) y
+   Docker Desktop en marcha.
+2. (Opcional) Correo para alarmas y presupuesto, sin guardarlo en git:
+   `export TF_VAR_alert_email=equipo@example.com` (AWS manda un correo de confirmación de SNS).
+3. Desplegar: `bash infra/deploy.sh`. Crea el ECR, construye y sube la imagen, aplica todo y espera
+   2 nodos sanos (unos 15 minutos la primera vez). Al final imprime la URL de CloudFront.
+4. (Opcional) Datos de ejemplo: `bash infra/seed.sh` (corre `python -m app.seed` dentro de un
+   contenedor por SSM; contraseña `demo1234`, solo para la demostración).
+5. Comprobar: `curl https://<cloudfront>/api/v1/health` varias veces → `database: ok` y la zona
+   alternando entre `us-east-1a` y `us-east-1b`. El panel está en `https://<cloudfront>/panel/`.
+6. App Android contra AWS: `cd android && gradlew.bat assembleRelease -PapiBaseUrl=https://<cloudfront>/api/v1/`.
+7. Evidencias para el informe: `bash infra/evidencias.sh` → `infra/evidencias/*.txt` (salidas de
+   Terraform, grupos de seguridad, instancias por zona y subred, RDS, salud del target group,
+   20 peticiones a `/health`, logs, alarmas y costos por etiqueta).
+8. **Destruir** al terminar:
+   ```
+   terraform -chdir=infra/terraform destroy -var image_tag=x
+   aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=gymvisual
+   ```
+   La segunda orden debe salir vacía.
+
+Para que el presupuesto y Cost Explorer filtren por proyecto, activar la etiqueta `Project` en
+*Billing → Cost allocation tags* (AWS tarda hasta 24 horas en usarla).

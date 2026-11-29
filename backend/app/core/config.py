@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     timezone: str = "America/Bogota"
     # Carpeta de los archivos subidos (logos); se sirven en /media.
     media_dir: Path = Path("media")
+    # Con varios nodos los logos van a S3: si hay bucket, /media lee de ahí y no de media_dir.
+    # Las credenciales salen del rol de la instancia (cadena por defecto de boto3), nunca de aquí.
+    s3_bucket: str | None = None
+    s3_prefix: str = "logos/"
+    # TLS con la base (RDS con rds.force_ssl=1): "require" cifra la conexión de asyncpg.
+    database_ssl: Literal["disable", "require", "verify-ca", "verify-full"] | None = None
+    # Nodo que atiende (los da el user_data desde IMDSv2); /health los devuelve como evidencia.
+    instance_id: str | None = None
+    az: str | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -33,6 +42,13 @@ class Settings(BaseSettings):
             if url.startswith(prefix):
                 return ASYNC_DRIVER + url.removeprefix(prefix)
         return url
+
+    @property
+    def database_connect_args(self) -> dict[str, str]:
+        """Argumentos de conexión para asyncpg (solo `ssl`, y solo con PostgreSQL)."""
+        if self.database_ssl and self.database_url.startswith(ASYNC_DRIVER):
+            return {"ssl": self.database_ssl}
+        return {}
 
     @property
     def is_production(self) -> bool:

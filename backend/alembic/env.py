@@ -1,7 +1,7 @@
 import asyncio
 from logging.config import fileConfig
 
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
@@ -56,11 +56,30 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+# Clave del candado de migraciones (cualquier entero de 64 bits fijo; es "GYMVISUAL" en hex).
+MIGRATION_LOCK_KEY = 0x47594D56495355
 
-    with context.begin_transaction():
-        context.run_migrations()
+
+def do_run_migrations(connection: Connection) -> None:
+    """Aplica las migraciones. En PostgreSQL toma antes un advisory lock de sesión.
+
+    Con varios nodos (ASG) todos arrancan a la vez y corren `alembic upgrade head`: el primero
+    migra y los demás esperan el candado; al obtenerlo ya están en head y no hacen nada.
+    SQLite (tests, desarrollo) no tiene advisory locks y migra sin candado.
+    """
+    locked = connection.dialect.name == "postgresql"
+    if locked:
+        connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
+        # El candado es de sesión: se cierra la transacción implícita y el candado sigue.
+        connection.commit()
+    try:
+        context.configure(connection=connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+    finally:
+        if locked:
+            connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": MIGRATION_LOCK_KEY})
+            connection.commit()
 
 
 async def run_async_migrations() -> None:
@@ -73,6 +92,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=get_settings().database_connect_args,  # TLS con RDS (GV_DATABASE_SSL)
     )
 
     async with connectable.connect() as connection:
