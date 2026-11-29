@@ -640,19 +640,28 @@ T("Protocolos, puertos y reglas que permiten cada flujo.", ["Origen → destino"
 ], [22, 22, 30, 26]);
 H2("11.4 Procedimiento");
 CODE([
-  "cd infra",
-  "./deploy.sh                       # ECR, imagen Docker, terraform apply y datos de ejemplo",
-  "terraform -chdir=terraform output   # URL de CloudFront y endpoint de RDS",
-  "for i in $(seq 1 10); do curl -s https://<id>.cloudfront.net/api/v1/health; echo; done",
-  "aws ssm start-session --target <instancia-zona-b>   # prueba API (1b) -> RDS (1a)",
-  "terraform -chdir=terraform destroy",
+  "aws login --profile gymvisual && export AWS_PROFILE=gymvisual   # sesión temporal, sin llaves",
+  "bash infra/deploy.sh                # ECR, imagen Docker, terraform apply, espera 2 nodos sanos",
+  "bash infra/seed.sh                  # datos de ejemplo por SSM (sin SSH)",
+  "python infra/prueba_funcional.py https://<id>.cloudfront.net logo.png",
+  "bash infra/evidencias.sh            # salidas de la CLI en infra/evidencias/",
+  "terraform -chdir=infra/terraform destroy -var image_tag=<tag>",
 ]);
 H2("11.5 Evidencias");
 P("Aquí van las evidencias de la comunicación entre nodos (E7, E8 y E11). Las capturas que confirman que cada recurso existe están en el anexo C para no alargar el informe: E1 `terraform apply` y sus salidas, E2 VPC y subredes, E3 instancias en dos zonas, E4 target group sano, E5 RDS, E6 grupos de seguridad, E9 logs, E10 alarmas y dashboard, E12 costo y E13 `terraform destroy`.");
-EVS.forEach((e, i) => { if (e.inline) EVIDENCIA(e.t, e.f, i + 1, 6.0, 250); });
+EVS.forEach((e, i) => { if (e.inline) EVIDENCIA(e.t, e.f, i + 1, 6.0, 190); });
 H2("11.6 Resultados de la validación");
-P("Resultado esperado y criterio de aceptación: (1) las diez respuestas del `curl` devuelven HTTP 200 y reparten entre las dos zonas; (2) desde la instancia de la zona b, la consulta a RDS responde y la IP de destino pertenece a 10.0.21.0/24, lo que prueba el tráfico entre zonas permitido solo por sg-rds; (3) una petición directa al DNS del ALB sin la cabecera secreta recibe 403; (4) la app registra una sesión sin conexión y, al volver la red, la sesión aparece en el panel del entrenador.");
-MARCADOR("RESULTADOS: completar con lo observado en cada prueba (número de respuestas por zona, IP de destino, código de la petición directa al ALB, tiempo de sincronización de la app) y cualquier problema encontrado durante el despliegue");
+P("Criterios de aceptación: (1) las respuestas de `/api/v1/health` por CloudFront son HTTP 200 y se reparten entre las dos zonas; (2) el nodo de la zona b llega a RDS y la IP de destino pertenece a 10.0.21.0/24, lo que prueba el tráfico entre zonas permitido solo por sg-rds; (3) el ALB no es alcanzable sin pasar por CloudFront; (4) la API y la app funcionan de punta a punta contra la base desplegada. El despliegue final se hizo el 29 de noviembre de 2026 en la cuenta del equipo (690998797518, us-east-1).");
+T("Resultados observados.", ["Prueba", "Resultado", "Evidencia"], [
+  ["20 peticiones a `/api/v1/health` por CloudFront", "20/20 con HTTP 200 y `database: ok`; 11 atendidas por el nodo de us-east-1a y 9 por el de us-east-1b", "E7"],
+  ["Nodo de la zona b → RDS en la zona a", "Por SSM, el contenedor del nodo 10.0.12.64 (us-east-1b) abre TCP 5432 contra 10.0.21.103 (subred de datos de us-east-1a); el nodo de la zona a llega a la misma IP", "E8"],
+  ["Logos en S3 desde los dos nodos", "El logo subido desde el panel (4.729 bytes) se sirve con HTTP 200 desde ambos nodos, leído de S3 por el endpoint gateway", "E8"],
+  ["Acceso directo al DNS del ALB", "No conecta (tiempo de espera agotado): sg-alb solo admite la lista de prefijos de CloudFront, así que el bloqueo ocurre en la red, antes incluso de la regla del listener que responde 403", "E7"],
+  ["API de punta a punta", "Login del socio (JWT de 15 min), `GET /me/plan`, dos `POST /sync` con el mismo lote (1 sesión y 3 series aceptadas, 0 rechazadas, sin duplicar) y lecturas de `/me/today` desde ambos nodos con el mismo resultado", "E8"],
+  ["App Android firmada contra CloudFront", "Inicia sesión por HTTPS, descarga el plan desde RDS, muestra la marca del gimnasio y queda «Al día» con la sesión sincronizada", "E11"],
+  ["Observabilidad", "Las 5 alarmas pasan a OK y notifican por SNS al correo suscrito; los logs de ambos contenedores llegan a /gymvisual/api", "E9, E10"],
+], [26, 58, 16]);
+P("Problemas encontrados: (1) en una cuenta sin uso previo de Auto Scaling, el primer `apply` falla con «Access denied … AWSServiceRoleForAutoScaling» porque el rol de servicio se crea en ese momento y aún no se ha propagado; `deploy.sh` ahora lo crea antes y espera 20 s. (2) Un primer ensayo se desplegó por error en otra cuenta (773138022841) configurada en la AWS CLI; se destruyó y se repitió en la cuenta del equipo iniciando sesión con `aws login`, sin crear llaves de acceso permanentes. (3) En la demo, la sesión de la CLI fue la del usuario raíz; en producción se usaría un rol de despliegue con permisos mínimos y MFA (capítulo 6).");
 H2("11.7 Costos de la prueba");
 T("Costo estimado por hora de la demo (precios bajo demanda de us-east-1).", ["Recurso", "Cálculo", "USD/hora"], [
   ["Application Load Balancer", "US$0,0225/h + LCU mínimas", "0,023"],
@@ -663,8 +672,12 @@ T("Costo estimado por hora de la demo (precios bajo demanda de us-east-1).", ["R
   ["Almacenamiento (EBS, RDS 20 GB), secretos, logs", "Prorrateado", "≈ 0,010"],
   ["**Total**", "≈ US$3,1 por día; menos de US$7 en 48 horas", "**≈ 0,13**"],
 ], [36, 46, 18], { right: [2], totalRows: [6] });
-P("El costo real de la prueba se toma de Cost Explorer filtrando por la etiqueta (evidencia E12):");
-MARCADOR("COSTO REAL: completar con el valor de Cost Explorer (USD), las horas que estuvo encendida la demo y la diferencia con el estimado");
+T("Costo de la prueba según las horas encendida (evidencia E12).", ["Despliegue", "Horas", "USD"], [
+  ["Ensayo en la otra cuenta (29-nov, 02:20 a 20:15 UTC)", "17,9", "2,41"],
+  ["Despliegue final en la cuenta del equipo (29-nov, 20:31 a 21:15 UTC)", "0,75", "0,10"],
+  ["**Total**", "18,7", "**2,51**"],
+], [60, 20, 20], { right: [1, 2], totalRows: [2] });
+P("Con el detalle por recurso, la arquitectura desplegada cuesta US$0,1345 por hora; lo más caro es el NAT Gateway (33 %), seguido del ALB y las IPv4 públicas. CloudFront, S3, ECR, Session Manager y AWS Budgets quedaron en su nivel gratuito o por debajo de un centavo. En la cuenta del equipo el cargo se descuenta de los créditos del plan gratuito. Cost Explorer publica el costo con hasta 24 horas de retraso, por eso la consulta por la etiqueta `Project=gymvisual` hecha durante la prueba aún mostraba US$0,00; el valor de la tabla se calculó con los precios bajo demanda y las horas reales, y la diferencia esperada es de centavos (tráfico y LCU). Al terminar, `terraform destroy` eliminó los 68 recursos y una comprobación posterior confirmó 0 instancias, NAT, balanceadores, bases RDS, IP elásticas, distribuciones de CloudFront y repositorios ECR (E13).");
 
 // ---------------------------------------------------------------- Declaración de IA
 H1("Declaración del uso de inteligencia artificial");
