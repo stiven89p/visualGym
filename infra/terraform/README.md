@@ -70,7 +70,7 @@ Comprobar:
 ```bash
 URL=$(terraform -chdir=infra/terraform output -raw cloudfront_url)
 for i in $(seq 10); do curl -s $URL/api/v1/health; echo; done   # alterna us-east-1a / us-east-1b
-curl -s -o /dev/null -w '%{http_code}\n' http://$(terraform -chdir=infra/terraform output -raw alb_dns)/   # 403
+curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://$(terraform -chdir=infra/terraform output -raw alb_dns)/   # sin respuesta: el SG solo deja entrar a CloudFront
 ```
 
 Entrar a una instancia sin SSH: `aws ssm start-session --target <instance-id>` (requiere el plugin
