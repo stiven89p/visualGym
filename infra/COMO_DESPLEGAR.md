@@ -65,6 +65,17 @@ Cambia el correo por el tuyo (te llegan las alarmas y el aviso del presupuesto d
 AUTO_APPROVE=1 TF_VAR_alert_email=tu_correo@ejemplo.com bash infra/deploy.sh
 ```
 
+**Todo desde la carpeta `visualGym` y en Git Bash.** En PowerShell, el formato `VARIABLE=valor
+comando` no funciona (`El término 'AUTO_APPROVE=1' no se reconoce...`). Si prefieres PowerShell:
+
+```powershell
+cd <ruta>\visualGym
+$env:AWS_PROFILE = "gymvisual"; $env:AUTO_APPROVE = "1"; $env:TF_VAR_alert_email = "tu_correo@ejemplo.com"
+& "C:\Program Files\Git\bin\bash.exe" infra/deploy.sh
+```
+
+Usa la ruta completa de Git Bash: `bash` a secas puede abrir el de WSL, que no ve tus credenciales.
+
 Al terminar imprime algo así:
 
 ```
