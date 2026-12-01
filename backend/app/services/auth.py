@@ -94,7 +94,7 @@ async def issue_tokens(db: AsyncSession, user: User) -> TokenPair:
     )
 
 
-async def _revoke_all(db: AsyncSession, user_id: uuid.UUID) -> None:
+async def revoke_all(db: AsyncSession, user_id: uuid.UUID) -> None:
     await db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user_id, RefreshToken.revocado_en.is_(None))
@@ -112,7 +112,7 @@ async def rotate_refresh_token(db: AsyncSession, raw: str) -> TokenPair | None:
         return None
     if row.revocado_en is not None:
         # Un token ya usado vuelve a aparecer: pudo ser robado. Se cierran todas las sesiones.
-        await _revoke_all(db, row.user_id)
+        await revoke_all(db, row.user_id)
         return None
     if security.as_utc(row.expira_en) <= security.utcnow():
         return None

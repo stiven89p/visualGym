@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import utcnow
 from app.models.training import Exercise, MuscleGroup, Plan, PlanAssignment, PlanExercise
 from app.models.user import Role, User
+from app.services import auth
 
 
 class NotFound(Exception):
@@ -347,16 +348,18 @@ class MemberRow:
     plan: Plan | None  # plan vigente
 
 
-def _members_query(gym_id: uuid.UUID) -> Select[User, Plan]:
-    return (
+def _members_query(gym_id: uuid.UUID, *, activo: bool | None = True) -> Select[User, Plan]:
+    """Socios del gimnasio con su plan vigente. `activo=None` incluye activos e inactivos."""
+    stmt = (
         select(User, Plan)
         .outerjoin(
             PlanAssignment,
             (PlanAssignment.socio_id == User.id) & PlanAssignment.hasta.is_(None),
         )
         .outerjoin(Plan, Plan.id == PlanAssignment.plan_id)
-        .where(User.gym_id == gym_id, User.rol == Role.SOCIO, User.activo)
+        .where(User.gym_id == gym_id, User.rol == Role.SOCIO)
     )
+    return stmt if activo is None else stmt.where(User.activo.is_(activo))
 
 
 async def list_members(
@@ -364,9 +367,11 @@ async def list_members(
     gym_id: uuid.UUID,
     filtro: str | None = None,
     q: str | None = None,
+    *,
+    activo: bool | None = True,
 ) -> list[MemberRow]:
-    """Socios activos del gimnasio. `filtro="noplan"` deja solo los que no tienen plan."""
-    stmt = _members_query(gym_id).order_by(User.nombre)
+    """Socios del gimnasio (por defecto, solo activos). `filtro="noplan"`: los sin plan."""
+    stmt = _members_query(gym_id, activo=activo).order_by(User.nombre)
     if filtro == "noplan":
         stmt = stmt.where(Plan.id.is_(None))
     if q and q.strip():
@@ -377,11 +382,46 @@ async def list_members(
     return [MemberRow(user, plan) for user, plan in (await db.execute(stmt)).unique().all()]
 
 
-async def get_member(db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID) -> MemberRow:
-    row = (await db.execute(_members_query(gym_id).where(User.id == socio_id))).unique().first()
+async def get_member(
+    db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID, *, activo: bool | None = True
+) -> MemberRow:
+    stmt = _members_query(gym_id, activo=activo).where(User.id == socio_id)
+    row = (await db.execute(stmt)).unique().first()
     if row is None:
         raise NotFound
     return MemberRow(row[0], row[1])
+
+
+async def list_coaches(db: AsyncSession, gym_id: uuid.UUID) -> list[User]:
+    """Entrenadores activos del gimnasio, por nombre."""
+    stmt = (
+        select(User)
+        .where(User.gym_id == gym_id, User.rol == Role.ENTRENADOR, User.activo.is_(True))
+        .order_by(User.nombre)
+    )
+    return list(await db.scalars(stmt))
+
+
+async def set_member_active(
+    db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID, active: bool
+) -> None:
+    """Da de baja o reactiva a un socio sin borrar nada. Al darlo de baja se cierra su sesión."""
+    socio = (await get_member(db, gym_id, socio_id, activo=None)).user
+    socio.activo = active
+    await db.commit()
+    if not active:
+        await auth.revoke_all(db, socio.id)
+
+
+async def set_member_coach(
+    db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID, coach_id: uuid.UUID | None
+) -> None:
+    """Asigna (o quita, con `None`) el entrenador de un socio. Ambos deben ser del gimnasio."""
+    socio = (await get_member(db, gym_id, socio_id, activo=None)).user
+    if coach_id is not None and coach_id not in {c.id for c in await list_coaches(db, gym_id)}:
+        raise NotFound
+    socio.entrenador_id = coach_id
+    await db.commit()
 
 
 async def _get_socio(db: AsyncSession, gym_id: uuid.UUID, socio_id: uuid.UUID) -> User:

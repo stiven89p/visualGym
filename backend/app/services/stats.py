@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import as_utc, utcnow
 from app.models.notices import NOTICE_INACTIVITY, Notice
-from app.models.training import Plan, PlanAssignment
+from app.models.training import Exercise, Plan, PlanAssignment
 from app.models.user import User
 from app.models.workouts import SetLog, WorkoutSession
 from app.services import training
@@ -76,9 +76,10 @@ async def member_stats(
     tz: ZoneInfo,
     q: str | None = None,
     only: uuid.UUID | None = None,
+    activo: bool | None = True,
 ) -> list[MemberStats]:
     now = now or utcnow()
-    rows = await training.list_members(db, gym_id, q=q)
+    rows = await training.list_members(db, gym_id, q=q, activo=activo)
     if only is not None:
         rows = [r for r in rows if r.user.id == only]
     ids = [r.user.id for r in rows]
@@ -264,8 +265,18 @@ class Progress:
 
 
 async def progress(
-    db: AsyncSession, socio: User, *, tz: ZoneInfo, now: datetime | None = None
+    db: AsyncSession,
+    socio: User,
+    *,
+    tz: ZoneInfo,
+    now: datetime | None = None,
+    any_exercise: bool = False,
 ) -> Progress:
+    """Progreso del socio en las últimas semanas.
+
+    Los ejercicios son los de su plan vigente. Con `any_exercise` y sin plan (el reporte del
+    panel), son los ejercicios en los que registró peso en ese periodo.
+    """
     now = now or utcnow()
     today = _local_date(now, tz)
     monday = today - timedelta(days=today.weekday())
@@ -288,11 +299,16 @@ async def progress(
         if d in week_of:
             per_week[week_of[d]] += 1
 
-    me = next(iter(await member_stats(db, socio.gym_id, now=now, tz=tz, only=socio.id)), None)
+    me = next(
+        iter(
+            await member_stats(db, socio.gym_id, now=now, tz=tz, only=socio.id, activo=socio.activo)
+        ),
+        None,
+    )
     plan = me.plan if me else None
 
     exercises: list[ExerciseProgress] = []
-    if plan is not None:
+    if plan is not None or any_exercise:
         best: dict[tuple[uuid.UUID, date], Decimal] = {}
         for exercise_id, kg, done_at in await db.execute(
             select(SetLog.exercise_id, SetLog.peso_kg, SetLog.hecha_en)
@@ -309,13 +325,21 @@ async def progress(
             key = (exercise_id, week)
             if kg is not None and (key not in best or kg > best[key]):
                 best[key] = kg
-        for row in plan.ejercicios:
-            weeks = [WeekBest(m, best.get((row.exercise_id, m))) for m in mondays]
+        if plan is not None:
+            chosen = [(row.exercise_id, row.exercise.nombre) for row in plan.ejercicios]
+        else:
+            ids = {exercise_id for exercise_id, _ in best}
+            chosen = []
+            if ids:
+                stmt = select(Exercise.id, Exercise.nombre).where(Exercise.id.in_(ids))
+                chosen = sorted(((i, n) for i, n in await db.execute(stmt)), key=lambda p: p[1])
+        for exercise_id, name in chosen:
+            weeks = [WeekBest(m, best.get((exercise_id, m))) for m in mondays]
             values = [w.best_kg for w in weeks if w.best_kg is not None]
             exercises.append(
                 ExerciseProgress(
-                    exercise_id=row.exercise_id,
-                    name=row.exercise.nombre,
+                    exercise_id=exercise_id,
+                    name=name,
                     weeks=weeks,
                     best_kg=max(values) if values else None,
                     gain_kg=values[-1] - values[0] if len(values) > 1 else None,
@@ -331,3 +355,28 @@ async def progress(
         weeks=[(m, per_week[m]) for m in mondays],
         exercises=exercises,
     )
+
+
+@dataclass
+class SessionSummary:
+    started: datetime
+    ended: datetime | None
+    sets: int
+
+
+async def recent_sessions(
+    db: AsyncSession, socio_id: uuid.UUID, *, limit: int = 10
+) -> list[SessionSummary]:
+    """Últimas sesiones del socio, la más reciente primero, con cuántas series tuvo."""
+    stmt = (
+        select(WorkoutSession.iniciada_en, WorkoutSession.terminada_en, func.count(SetLog.id))
+        .outerjoin(SetLog, SetLog.session_id == WorkoutSession.id)
+        .where(WorkoutSession.socio_id == socio_id)
+        .group_by(WorkoutSession.id, WorkoutSession.iniciada_en, WorkoutSession.terminada_en)
+        .order_by(WorkoutSession.iniciada_en.desc())
+        .limit(limit)
+    )
+    return [
+        SessionSummary(as_utc(start), as_utc(end) if end else None, sets)
+        for start, end, sets in await db.execute(stmt)
+    ]
