@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Gym, Plan, Role, User
 from app.services import training
-from tests.conftest import make_user
+from app.web.session import CSRF_COOKIE
+from tests.conftest import PASSWORD, make_user
 from tests.test_panel_stats import (  # noqa: F401 (fixtures)
     admin_panel,
     coach_panel,
@@ -88,3 +89,88 @@ async def test_lists_link_to_report(admin_panel: AsyncClient, members: dict[str,
     link = f'href="/panel/socios/{members["hoy"].id}"'
     assert link in (await admin_panel.get("/panel/socios")).text
     assert link in (await admin_panel.get("/panel/admin/socios")).text
+
+
+# --- Acciones del admin ------------------------------------------------------------
+
+
+async def test_admin_deactivates_and_member_cannot_log_in(
+    admin_panel: AsyncClient, members: dict[str, User]
+) -> None:
+    socio = members["hoy"]
+    url = f"/panel/socios/{socio.id}/estado"
+    assert await post(admin_panel, url, activo="0") == f"/panel/socios/{socio.id}"
+    r = await admin_panel.post(
+        "/api/v1/auth/login", json={"email": socio.email, "password": PASSWORD}
+    )
+    assert r.status_code == 401
+    await post(admin_panel, url, activo="1")
+    r = await admin_panel.post(
+        "/api/v1/auth/login", json={"email": socio.email, "password": PASSWORD}
+    )
+    assert r.status_code == 200
+
+
+async def test_trainer_cannot_change_status_or_coach(
+    coach_panel: AsyncClient, members: dict[str, User]
+) -> None:
+    socio = members["hoy"]
+    token = coach_panel.cookies[CSRF_COOKIE]
+    r = await coach_panel.post(
+        f"/panel/socios/{socio.id}/estado", data={"activo": "0", "csrf_token": token}
+    )
+    assert r.status_code == 403
+    r = await coach_panel.post(
+        f"/panel/socios/{socio.id}/entrenador", data={"entrenador_id": "", "csrf_token": token}
+    )
+    assert r.status_code == 403
+
+
+async def test_admin_assigns_coach(
+    admin_panel: AsyncClient, db: AsyncSession, gym: Gym, members: dict[str, User]
+) -> None:
+    coach = await make_user(db, gym, Role.ENTRENADOR, "carlos@example.com")
+    socio = members["hoy"]
+    location = await post(
+        admin_panel, f"/panel/socios/{socio.id}/entrenador", entrenador_id=str(coach.id)
+    )
+    assert location == f"/panel/socios/{socio.id}"
+    assert f"Entrenador: {coach.nombre}" in (await admin_panel.get(location)).text
+    assert coach.nombre in (await admin_panel.get("/panel/admin/socios")).text
+
+
+async def test_assign_coach_from_other_gym_is_404(
+    admin_panel: AsyncClient, db: AsyncSession, other_gym: Gym, members: dict[str, User]
+) -> None:
+    foreign = await make_user(db, other_gym, Role.ENTRENADOR, "coach@titan.com")
+    r = await admin_panel.post(
+        f"/panel/socios/{members['hoy'].id}/entrenador",
+        data={"entrenador_id": str(foreign.id), "csrf_token": admin_panel.cookies[CSRF_COOKIE]},
+    )
+    assert r.status_code == 404
+
+
+async def test_inactive_filter_lists_only_inactive(
+    admin_panel: AsyncClient, db: AsyncSession, gym: Gym, members: dict[str, User]
+) -> None:
+    await training.set_member_active(db, gym.id, members["lejos"].id, False)
+    page = (await admin_panel.get("/panel/admin/socios?estado=inactive")).text
+    assert f'href="/panel/socios/{members["lejos"].id}"' in page
+    assert f'href="/panel/socios/{members["hoy"].id}"' not in page
+    assert "Inactivos <span>1</span>" in page
+
+
+async def test_status_forms_need_csrf(admin_panel: AsyncClient, members: dict[str, User]) -> None:
+    r = await admin_panel.post(
+        f"/panel/socios/{members['hoy'].id}/estado", data={"activo": "0", "csrf_token": "x"}
+    )
+    assert r.status_code == 403
+
+
+async def test_inactive_row_shows_inactive_state(
+    admin_panel: AsyncClient, db: AsyncSession, gym: Gym, members: dict[str, User]
+) -> None:
+    await training.set_member_active(db, gym.id, members["lejos"].id, False)
+    page = (await admin_panel.get("/panel/admin/socios?estado=inactive")).text
+    assert "state-inactive" in page
+    assert "Enviar aviso" not in page

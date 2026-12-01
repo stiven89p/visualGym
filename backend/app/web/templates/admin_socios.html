@@ -43,9 +43,9 @@
         <span class="adh"><span class="num">{{ r.adherence }} %</span><span class="meter" aria-hidden="true"><span class="{{ 'low' if r.adherence < 70 }}" style="width: {{ r.adherence }}%"></span></span></span>
         {% else %}<span class="muted">—</span>{% endif %}
       </td>
-      <td><span class="state state-{{ r.status }}">{{ states[r.status] | replace("Activos", "Activo") }}</span></td>
+      <td>{% if not r.user.activo %}<span class="state state-inactive">Inactivo</span>{% else %}<span class="state state-{{ r.status }}">{{ states[r.status] | replace("Activos", "Activo") }}</span>{% endif %}</td>
       <td class="r">
-        {% if r.status == "away" %}
+        {% if r.status == "away" and r.user.activo %}
         <form method="post" action="/panel/socios/{{ r.user.id }}/aviso">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="volver" value="socios">

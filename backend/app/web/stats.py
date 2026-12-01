@@ -17,7 +17,13 @@ from app.web.session import PanelUser
 router = APIRouter()
 
 MAX_SEARCH = 100
-STATES = {"": "Todos", "active": "Activos", "away": "Sin asistir", "noplan": "Sin plan"}
+STATES = {
+    "": "Todos",
+    "active": "Activos",
+    "away": "Sin asistir",
+    "noplan": "Sin plan",
+    "inactive": "Inactivos",
+}
 
 
 async def require_admin(user: PanelUser) -> User:
@@ -57,16 +63,23 @@ async def admin_members_page(
     estado = estado if estado in STATES else ""
     q = q[:MAX_SEARCH]
     everyone = await stats.member_stats(db, user.gym_id, tz=gym_zone())
-    rows = await stats.member_stats(db, user.gym_id, tz=gym_zone(), q=q) if q else everyone
+    gone = await stats.member_stats(db, user.gym_id, tz=gym_zone(), activo=False)
+    if estado == "inactive":
+        rows = await stats.member_stats(db, user.gym_id, tz=gym_zone(), q=q, activo=False)
+    else:
+        rows = await stats.member_stats(db, user.gym_id, tz=gym_zone(), q=q) if q else everyone
+        rows = stats.filter_members(rows, estado or None)
+    counts = {k: len(stats.filter_members(everyone, k or None)) for k in STATES}
+    counts["inactive"] = len(gone)
     return render(
         request,
         "admin_socios.html",
         user,
         title="Socios",
         active="admin_socios",
-        rows=stats.filter_members(rows, estado or None),
+        rows=rows,
         total=len(everyone),
-        counts={k: len(stats.filter_members(everyone, k or None)) for k in STATES},
+        counts=counts,
         states=STATES,
         estado=estado,
         q=q,

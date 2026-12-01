@@ -6,17 +6,20 @@ puede darlos de baja, reactivarlos o asignarles entrenador.
 
 import uuid
 from datetime import date, datetime
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, Form, HTTPException, Request, Response, status
 
 from app.core.config import get_settings
 from app.core.deps import Db
 from app.models.user import Role
 from app.services import stats, training
 from app.web import charts
-from app.web.render import render
+from app.web.render import redirect, render
 from app.web.session import PanelUser
+from app.web.stats import AdminUser
+from app.web.training import Csrf
 
 router = APIRouter()
 
@@ -90,3 +93,33 @@ async def member_report(request: Request, socio_id: uuid.UUID, user: PanelUser, 
         coaches=await training.list_coaches(db, user.gym_id) if is_admin else [],
         is_admin=is_admin,
     )
+
+
+def _not_found() -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado")
+
+
+@router.post("/socios/{socio_id}/estado", dependencies=Csrf)
+async def member_set_status(
+    socio_id: uuid.UUID, user: AdminUser, db: Db, activo: Annotated[Literal["0", "1"], Form()]
+) -> Response:
+    """Da de baja (`activo=0`) o reactiva (`activo=1`) a un socio. Solo el admin."""
+    try:
+        await training.set_member_active(db, user.gym_id, socio_id, activo == "1")
+    except training.NotFound:
+        raise _not_found() from None
+    message = "Socio reactivado" if activo == "1" else "Socio desactivado"
+    return redirect(f"/panel/socios/{socio_id}", flash=message)
+
+
+@router.post("/socios/{socio_id}/entrenador", dependencies=Csrf)
+async def member_set_coach(
+    socio_id: uuid.UUID, user: AdminUser, db: Db, entrenador_id: Annotated[str, Form()] = ""
+) -> Response:
+    """Asigna el entrenador elegido al socio; vacío lo deja sin entrenador. Solo el admin."""
+    try:
+        coach = uuid.UUID(entrenador_id) if entrenador_id else None
+        await training.set_member_coach(db, user.gym_id, socio_id, coach)
+    except (training.NotFound, ValueError):
+        raise _not_found() from None
+    return redirect(f"/panel/socios/{socio_id}", flash="Entrenador actualizado")
