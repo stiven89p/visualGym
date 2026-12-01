@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.core.deps import Db
 from app.models.user import Role, User
 from app.services import auth
-from app.web import branding, session, stats, training
+from app.web import branding, members, session, stats, training
 from app.web.render import WEB_DIR, templates
 from app.web.session import PanelUser
 
@@ -14,6 +14,7 @@ __all__ = ["WEB_DIR", "panel_router"]
 
 panel_router = APIRouter(include_in_schema=False)
 panel_router.include_router(training.router)
+panel_router.include_router(members.router)
 panel_router.include_router(stats.router)
 panel_router.include_router(branding.router)
 

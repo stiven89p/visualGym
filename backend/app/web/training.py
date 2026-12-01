@@ -6,7 +6,7 @@ de vuelta a la página; si algo falla, la página muestra el motivo una vez.
 
 import uuid
 from decimal import Decimal, InvalidOperation
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -92,9 +92,16 @@ async def members_page(
 
 @router.post("/socios/{socio_id}/plan", dependencies=Csrf)
 async def member_set_plan(
-    socio_id: uuid.UUID, user: PanelUser, db: Db, plan_id: Annotated[str, Form()] = ""
+    socio_id: uuid.UUID,
+    user: PanelUser,
+    db: Db,
+    plan_id: Annotated[str, Form()] = "",
+    volver: Annotated[Literal["lista", "reporte"], Form()] = "lista",
 ) -> Response:
-    """Asigna el plan elegido al socio; sin plan elegido, le quita el que tenga."""
+    """Asigna el plan elegido al socio; sin plan elegido, le quita el que tenga.
+
+    Vuelve a la lista «Mis socios» o al reporte del socio, según desde dónde se envió.
+    """
     try:
         if plan_id:
             await training.assign_plan(db, user.gym_id, uuid.UUID(plan_id), socio_id)
@@ -102,6 +109,8 @@ async def member_set_plan(
             await training.unassign_plan(db, user.gym_id, socio_id)
     except (training.NotFound, ValueError):
         raise _not_found() from None
+    if volver == "reporte":
+        return redirect(f"/panel/socios/{socio_id}")
     return redirect(_url("/panel/socios", sel=socio_id))
 
 

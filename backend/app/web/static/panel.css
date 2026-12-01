@@ -428,3 +428,26 @@ span.btn[aria-disabled] { cursor: default; color: var(--text-2); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Reporte del socio */
+.back { display: inline-block; margin-bottom: 8px; text-decoration: none; }
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.state-inactive { color: var(--danger); }
+.up { color: var(--accent-text); }
+.ring-kpi { flex-direction: row; align-items: center; gap: 16px; }
+.ring { width: 80px; height: 80px; flex: none; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; }
+.ring-track { stroke: var(--surface-2); }
+.ring-fill { stroke: var(--accent); stroke-linecap: round; }
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-bar { fill: var(--accent); }
+.chart-value { fill: var(--text); font-size: 12px; font-weight: 600; }
+.chart-label { fill: var(--text-2); font-size: 11px; }
+.chart-base { stroke: var(--line); }
+.chart-target { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 6 4; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.chart-dot { fill: var(--accent); }
+.mini-chart { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+@media print {
+  .side, .head-actions, form, .back { display: none !important; }
+}

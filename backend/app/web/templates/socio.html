@@ -1,0 +1,173 @@
+{% extends "layout.html" %}
+{% block page %}
+<a class="back muted small" href="{{ '/panel/admin/socios' if is_admin else '/panel/socios' }}">← Socios</a>
+
+<header class="page-head">
+  <div class="stack">
+    <h1>{{ socio.nombre }}</h1>
+    <p class="muted">{{ socio.email }} · Inscrito el {{ since }}{% if me.coach %} · Entrenador: {{ me.coach }}{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    <span class="state state-{{ me.status if socio.activo else 'inactive' }}">{{ status_label }}</span>
+    {% if is_admin %}
+      {% if socio.activo %}
+      <details class="pop">
+        <summary class="btn ghost small danger">Desactivar</summary>
+        <div class="pop-body">
+          <p class="small">{{ socio.nombre }} no podrá entrar a la app y dejará de contar en las listas. No se borra nada: puedes reactivarlo cuando vuelva.</p>
+          <form method="post" action="/panel/socios/{{ socio.id }}/estado">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="activo" value="0">
+            <button class="btn small danger" type="submit">Sí, desactivar</button>
+          </form>
+        </div>
+      </details>
+      {% else %}
+      <form method="post" action="/panel/socios/{{ socio.id }}/estado">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="activo" value="1">
+        <button class="btn small" type="submit">Reactivar</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</header>
+
+{% if not socio.activo %}
+<p class="alert">Socio inactivo: no puede entrar a la app y no cuenta en las listas ni en el resumen.</p>
+{% endif %}
+
+<div class="kpis">
+  <section class="kpi ring-kpi">
+    <svg class="ring" viewBox="0 0 80 80" role="img" aria-label="Adherencia: {{ me.adherence ~ ' %' if me.adherence is not none else 'sin datos' }}">
+      <circle cx="40" cy="40" r="{{ ring.radius }}" class="ring-track"></circle>
+      <circle cx="40" cy="40" r="{{ ring.radius }}" class="ring-fill"
+              stroke-dasharray="{{ '%.1f' % ring.dash }} {{ '%.1f' % ring.circumference }}"></circle>
+    </svg>
+    <span class="stack">
+      <span class="muted small">Adherencia</span>
+      <strong class="num big">{{ me.adherence if me.adherence is not none else "—" }}{% if me.adherence is not none %}<span class="muted"> %</span>{% endif %}</strong>
+      <span class="muted small">últimas 4 semanas</span>
+    </span>
+  </section>
+  <section class="kpi">
+    <span class="muted small">Este mes</span>
+    <strong class="num big">{{ progress.sessions_month }}{% if progress.target_month %}<span class="muted"> de {{ progress.target_month }}</span>{% endif %}</strong>
+    <span class="muted small">días entrenados</span>
+  </section>
+  <section class="kpi">
+    <span class="muted small">Última vez</span>
+    <strong class="num big">{{ ultima(me.last_session) }}</strong>
+    <span class="muted small">{{ me.plan.nombre if me.plan else "Sin plan asignado" }}</span>
+  </section>
+</div>
+
+<div class="split">
+  <section class="panel wide-panel" aria-labelledby="asistencia-titulo">
+    <div class="stack">
+      <h2 id="asistencia-titulo">Asistencia</h2>
+      <p class="muted small">días entrenados por semana, últimas 8 semanas{% if progress.target_week %} · la línea es la meta del plan ({{ progress.target_week }} por semana){% endif %}</p>
+    </div>
+    {% if attendance.bars | sum(attribute="value") == 0 %}
+    <p class="empty">Sin datos: todavía no ha entrenado en estas semanas.</p>
+    {% else %}
+    <svg class="chart" viewBox="0 0 {{ attendance.width }} {{ attendance.height }}" role="img" aria-label="{{ attendance.aria }}">
+      {% for b in attendance.bars %}
+      <rect class="chart-bar" x="{{ '%.1f' % b.x }}" y="{{ '%.1f' % b.y }}" width="{{ '%.1f' % b.width }}" height="{{ '%.1f' % b.height }}" rx="4"><title>Semana del {{ b.label }}: {{ plural(b.value, 'día', 'días') }}</title></rect>
+      <text class="chart-value" x="{{ '%.1f' % (b.x + b.width / 2) }}" y="{{ '%.1f' % (b.y - 4) }}" text-anchor="middle">{{ b.value }}</text>
+      <text class="chart-label" x="{{ '%.1f' % (b.x + b.width / 2) }}" y="{{ attendance.height - 6 }}" text-anchor="middle">{{ b.label }}</text>
+      {% endfor %}
+      <line class="chart-base" x1="0" x2="{{ attendance.width }}" y1="{{ attendance.baseline }}" y2="{{ attendance.baseline }}"></line>
+      {% if attendance.target_y is not none %}
+      <line class="chart-target" x1="0" x2="{{ attendance.width }}" y1="{{ '%.1f' % attendance.target_y }}" y2="{{ '%.1f' % attendance.target_y }}"></line>
+      {% endif %}
+    </svg>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="plan-titulo">
+    <h2 id="plan-titulo">Plan y entrenador</h2>
+    {% if socio.activo %}
+    <form class="inline-form" method="post" action="/panel/socios/{{ socio.id }}/plan">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="volver" value="reporte">
+      <div class="field grow">
+        <label for="plan">Plan</label>
+        <select id="plan" name="plan_id">
+          <option value="">Sin plan</option>
+          {% for p in plans %}
+          <option value="{{ p.id }}" {% if me.plan and p.id == me.plan.id %}selected{% endif %}>{{ p.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn small" type="submit">Guardar plan</button>
+    </form>
+    {% else %}
+    <p class="muted small">Plan: {{ me.plan.nombre if me.plan else "sin plan" }}. Reactívalo para cambiarlo.</p>
+    {% endif %}
+    {% if is_admin %}
+    <form class="inline-form" method="post" action="/panel/socios/{{ socio.id }}/entrenador">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field grow">
+        <label for="entrenador">Entrenador</label>
+        <select id="entrenador" name="entrenador_id">
+          <option value="">Sin entrenador</option>
+          {% for c in coaches %}
+          <option value="{{ c.id }}" {% if socio.entrenador_id == c.id %}selected{% endif %}>{{ c.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn small" type="submit">Guardar entrenador</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="progreso-titulo">
+  <div class="stack">
+    <h2 id="progreso-titulo">Progreso por ejercicio</h2>
+    <p class="muted small">mejor peso de cada semana, últimas 8 semanas</p>
+  </div>
+  {% if not exercises %}
+  <p class="empty">Sin datos: aún no ha registrado series con peso.</p>
+  {% else %}
+  <div class="grid">
+    {% for e, chart, first, last in exercises %}
+    <article class="card mini-chart">
+      <strong>{{ e.name }}</strong>
+      <svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="{{ e.name }}. {{ chart.aria }}">
+        <path class="chart-line" d="{{ chart.path }}"></path>
+        {% for x, y, text in chart.points %}
+        <circle class="chart-dot" cx="{{ '%.1f' % x }}" cy="{{ '%.1f' % y }}" r="3"><title>{{ text }}</title></circle>
+        {% endfor %}
+      </svg>
+      <span class="small">
+        <span class="num">{{ first | peso }} → {{ last | peso }}</span>
+        {% if first and last and first != last %}
+        {% set change = ((last - first) * 100 / first) | round | int %}
+        <span class="{{ 'up' if change > 0 else 'warn' }}">{{ "↑" if change > 0 else "↓" }} {{ change | abs }} %</span>
+        {% endif %}
+      </span>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="sesiones-titulo">
+  <h2 id="sesiones-titulo">Últimas sesiones</h2>
+  {% if not sessions %}
+  <p class="empty">Sin datos: todavía no hay sesiones registradas.</p>
+  {% else %}
+  <table class="table">
+    <caption class="sr-only">Últimas {{ sessions | length }} sesiones de {{ socio.nombre }}</caption>
+    <thead><tr><th>Fecha</th><th class="r">Duración</th><th class="r">Series</th></tr></thead>
+    <tbody>
+      {% for when, mins, sets in sessions %}
+      <tr><td>{{ when }}</td><td class="r num">{{ (mins ~ " min") if mins else "—" }}</td><td class="r num">{{ sets }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

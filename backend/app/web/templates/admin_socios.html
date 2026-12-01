@@ -31,7 +31,7 @@
     {% for r in rows %}
     <tr>
       <td>
-        <a class="stack plain" href="/panel/socios?sel={{ r.user.id }}">
+        <a class="stack plain" href="/panel/socios/{{ r.user.id }}">
           <strong>{{ r.user.nombre }}</strong>
           <small>{{ r.user.email }} · Última sesión: {{ ultima(r.last_session) }}</small>
         </a>
