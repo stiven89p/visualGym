@@ -117,6 +117,19 @@ La biblioteca de ejercicios del gimnasio.
 - Pulsa un socio para ver su plan y, abajo, **Asignar plan** o **Cambiar plan**. El socio lo verá la
   próxima vez que abra la app.
 
+### Reporte de un socio
+
+Desde el detalle del socio, **Ver reporte** abre su página propia:
+
+- **Indicadores**: adherencia (anillo), días entrenados este mes frente a la meta del plan y cuándo
+  vino por última vez.
+- **Asistencia**: barras con los días entrenados de cada una de las últimas 8 semanas; la línea
+  discontinua es la meta semanal del plan.
+- **Progreso por ejercicio**: una gráfica por ejercicio con el mejor peso de cada semana, y cuánto
+  subió o bajó.
+- **Últimas sesiones**: las 10 más recientes, con duración y número de series.
+- Ahí mismo se puede cambiar el plan. La página se puede imprimir desde el navegador.
+
 Los socios aparecen solos cuando se inscriben con el código de tu gimnasio, que está abajo a la
 izquierda del panel.
 
@@ -134,7 +147,13 @@ asistencia de los últimos 7 días y la lista de **socios sin asistir** (más de
 ### Socios
 
 La tabla de todos los socios con su entrenador, plan, adherencia y estado (activo, sin asistir, sin
-plan). Se puede buscar y filtrar por estado.
+plan). Se puede buscar y filtrar por estado. Pulsa un nombre para abrir su **reporte**, donde el
+administrador además puede:
+
+- **Asignar entrenador** al socio.
+- **Desactivar** al socio (por ejemplo, si dejó el gimnasio): ya no puede entrar a la app y deja de
+  contar en listas y resumen. No se borra nada. Los desactivados aparecen en el filtro
+  **Inactivos**, y desde su reporte se pueden **Reactivar** con todo su historial.
 
 ### Avisos
 

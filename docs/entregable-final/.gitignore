@@ -1,3 +1,6 @@
 node_modules/
 package-lock.json
 ~$*
+exportar_pdf.ps1
+generar_docx.js
+package.json

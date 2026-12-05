@@ -37,7 +37,7 @@ class BarChart:
 
 
 def bar_chart(
-    values: list[tuple[str, int]], target: int | None, *, width: int = 480, height: int = 160
+    values: list[tuple[str, int]], target: int | None, *, width: int = 720, height: int = 220
 ) -> BarChart:
     """Barras de `values` (etiqueta, valor) con una línea opcional en `target`."""
     max_value = max([v for _, v in values] + [target or 0, 1])
@@ -73,7 +73,7 @@ def _kg(value: Decimal) -> str:
 
 
 def line_chart(
-    values: list[tuple[str, Decimal | None]], *, width: int = 220, height: int = 70
+    values: list[tuple[str, Decimal | None]], *, width: int = 260, height: int = 80
 ) -> LineChart:
     """Línea del mejor peso por semana. Las semanas sin dato cortan la línea."""
     known = [v for _, v in values if v is not None]

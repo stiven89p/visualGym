@@ -202,7 +202,8 @@ Notas de lo construido:
 - Estados: «Sin plan», «Sin asistir» (más de 10 días sin entrenar, o sin estrenarse desde la inscripción) y «Activo».
 - Los días se cuentan en la zona del gimnasio (`GV_TIMEZONE`, por defecto `America/Bogota`); en la app, en la del teléfono.
 - Los avisos solo quedan registrados (no llegan al teléfono): el botón pasa a «Aviso enviado» durante 7 días.
-- Pendiente: la columna «Entrenador» sale vacía porque aún no se asignan socios a entrenadores; «Agregar socio» no existe (los socios se inscriben con el código).
+- El admin asigna el entrenador de cada socio desde su reporte; «Agregar socio» no existe (los socios se inscriben con el código).
+- Reporte por socio (`/panel/socios/{id}`): indicadores, gráficas SVG de asistencia y progreso, últimas sesiones; el admin puede desactivar y reactivar socios (filtro «Inactivos»).
 
 
 ### Fase 5 · Marca del gimnasio (semana 9)
