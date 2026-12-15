@@ -1,10 +1,52 @@
-# GYMVISUAL
+<div align="center">
 
-App Android para socios, panel web para entrenadores y administradores, y una API común.
-El plan completo está en [PLAN.md](PLAN.md) y el diseño de referencia en [design/](design/README.md).
+# 🏋️ GymVisual
 
+Plataforma para gimnasios: app Android para los socios, panel web para entrenadores y administradores, y una API común en FastAPI.
+
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-AWS-844FBA?logo=terraform&logoColor=white)
+
+<img src="docs/entregable-final/evidencias/evid_11_app_android.png" alt="Pantalla Hoy de la app Android" width="260" />
+<!-- Aquí van más capturas: el panel del entrenador y la pantalla de rutina en curso de la app -->
+
+</div>
+
+Proyecto final en equipo de una materia de Ingeniería de Sistemas.
+
+## Qué hace
+
+- **App del socio (Android):** muestra la rutina del día, registra peso, repeticiones y descansos, y sigue el progreso semanal. Guarda los datos en el teléfono para funcionar sin conexión.
+- **Panel web:** entrenadores y administradores gestionan socios, ejercicios y planes de entrenamiento, y ven un resumen con estadísticas.
+- **Marca por gimnasio:** cada gimnasio cambia su nombre, color y logo, y la app los toma de la API.
+- **Seguridad:** JWT con token de refresco en la app, sesión con cookie y protección CSRF en el panel, contraseñas con argon2 y permisos por rol.
+
+## Tecnologías
+
+| Parte | Herramientas |
+|---|---|
+| App | Kotlin, Jetpack Compose, Room, Hilt |
+| API y panel | FastAPI, SQLAlchemy 2 (async), Alembic, Jinja2, HTMX |
+| Datos | PostgreSQL 16 |
+| Calidad | pytest (141 pruebas), ruff, mypy |
+| Despliegue | Docker, Render, AWS con Terraform |
+
+## Arquitectura en AWS
+
+API en EC2 con Auto Scaling en dos zonas, balanceador de carga, RDS PostgreSQL Multi-AZ en subredes privadas, CloudFront con WAF y monitoreo en CloudWatch. Todo se crea y se destruye con Terraform (`infra/terraform`).
+
+<img src="docs/entregable-final/diagramas/b_to_be.png" alt="Arquitectura en AWS" width="100%" />
+
+## Documentación
+
+- **Plan de desarrollo:** [PLAN.md](PLAN.md)
+- **Diseño de referencia:** [design/](design/README.md)
 - **Manual de instalación y de uso** (socios, entrenadores y administradores): [docs/MANUAL.md](docs/MANUAL.md)
 - **Despliegue en Render** con HTTPS: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)
+- **Despliegue en AWS:** [infra/COMO_DESPLEGAR.md](infra/COMO_DESPLEGAR.md)
 
 ## Levantar la API
 
